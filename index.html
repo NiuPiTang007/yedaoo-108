@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>夜岛·一百零八盏灯</title>
+<style>
+  :root{
+    --ink:#0a1322;
+    --sky1:#0b1729;
+    --sky2:#1d2f47;
+    --lamp:#ffc463;
+    --warm:#ffd89a;
+    --paper:#2a1e14;
+    --wood:#5a4630;
+    --text:#dfe6f5;
+    --dim:#7f8ba6;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:
+      radial-gradient(120% 60% at 50% 118%, #1b4a64 0%, rgba(27,74,100,0) 62%),
+      radial-gradient(38% 26% at 50% 6%, rgba(226,236,255,.16) 0%, rgba(226,236,255,0) 70%),
+      linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 78%, #16263a 100%);
+    color:var(--text);
+    font-family:"Songti SC","STSong",Georgia,serif;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(76px,13vh,132px) 20px 40px;
+    min-height:100%;
+    overflow-x:hidden;
+  }
+  /* 月亮 */
+  body::before{
+    content:"";position:fixed;left:50%;top:-3vh;width:min(26vw,116px);aspect-ratio:1;
+    transform:translateX(-50%);border-radius:50%;
+    background:radial-gradient(circle at 42% 38%, #fdfaf0 0%, #e8e3d2 52%, #c9c4b2 100%);
+    box-shadow:0 0 60px 22px rgba(226,236,255,.16), 0 0 140px 60px rgba(159,196,255,.07);
+    opacity:.9;pointer-events:none;
+  }
+  /* 星 */
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+    background-image:
+      radial-gradient(1.4px 1.4px at 12% 18%, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 78% 12%, #e8f0ff, transparent),
+      radial-gradient(1px 1px at 33% 30%, #fff, transparent),
+      radial-gradient(1.3px 1.3px at 64% 26%, #dce9ff, transparent),
+      radial-gradient(1px 1px at 88% 34%, #fff, transparent),
+      radial-gradient(1.1px 1.1px at 22% 44%, #cfe0ff, transparent);
+  }
+  header{position:relative;z-index:2;text-align:center;margin-bottom:clamp(18px,4vh,36px)}
+  .kicker{font-size:13px;letter-spacing:.34em;color:var(--dim);margin-bottom:10px}
+  h1{
+    margin:0;font-size:clamp(26px,7vw,38px);font-weight:600;letter-spacing:.06em;
+    color:#f2f6ff;text-shadow:0 0 26px rgba(255,196,99,.22);
+  }
+  .sub{margin:12px 0 0;font-size:14px;color:var(--dim);letter-spacing:.06em}
+  .sub b{color:var(--warm);font-weight:600}
+
+  .route{
+    position:relative;z-index:2;display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:clamp(10px,2.4vw,24px);width:min(760px,100%);margin-top:8px;
+  }
+  @media (max-width:620px){
+    .route{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;width:min(400px,100%)}
+  }
+  .lamp{
+    position:relative;display:flex;flex-direction:column;align-items:center;
+    text-decoration:none;color:inherit;padding:0 0 6px;
+    transition:transform .18s ease;
+  }
+  .lamp:hover{transform:translateY(-4px)}
+  .lamp:hover .body{box-shadow:inset 0 0 26px rgba(255,210,130,.62), 0 0 40px rgba(255,190,90,.4)}
+  .lamp:active{transform:translateY(-1px) scale(.99)}
+  /* 灯笼本体 */
+  .body{
+    position:relative;width:100%;aspect-ratio:2/3;max-width:120px;
+    border-radius:6px;
+    background:linear-gradient(180deg,#45311f 0%,#5a3f22 14%,#7a552b 50%,#5a3f22 86%,#3a2a1c 100%);
+    border:1.5px solid #6b5438;
+    box-shadow:inset 0 0 22px rgba(255,196,110,.5), 0 0 26px rgba(255,180,80,.2);
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .body::before{ /* 灯芯 */
+    content:"";position:absolute;inset:12% 16%;
+    background:radial-gradient(circle at 50% 45%, #fffdf0 0%, #ffe0a2 34%, var(--lamp) 58%, rgba(255,196,99,.2) 84%, transparent 100%);
+    filter:blur(.3px);opacity:.97;
+  }
+  .body::after{ /* 竖棂 */
+    content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(90deg, rgba(20,12,6,.55) 0 2px, transparent 2px 18%);
+    opacity:.7;
+  }
+  .cap{position:absolute;left:-4px;right:-4px;height:9px;background:linear-gradient(180deg,#6b5438,#3a2a1c);border-radius:2px}
+  .cap.t{top:-9px}.cap.b{bottom:-9px}
+  .num{
+    position:relative;z-index:2;font-size:clamp(20px,5.2vw,26px);font-weight:700;
+    color:#3a2410;text-shadow:0 1px 0 rgba(255,240,210,.55);
+    font-family:ui-monospace,Menlo,monospace;letter-spacing:.02em;
+  }
+  .name{margin-top:16px;font-size:clamp(14px,3.6vw,16px);letter-spacing:.08em;color:#e9effc}
+  .tag{margin-top:6px;font-size:11.5px;color:var(--dim);letter-spacing:.05em;text-align:center;line-height:1.5;min-height:2.6em}
+  .lamp.dim .body{filter:saturate(.25) brightness(.62)}
+  .lamp.dim .num{color:#4a3a28}
+
+  footer{position:relative;z-index:2;margin-top:clamp(28px,6vh,56px);text-align:center;font-size:12px;color:#5f6b83;line-height:1.9}
+  footer a{color:#8fa2c4;text-decoration:none;border-bottom:1px solid rgba(143,162,196,.3)}
+</style>
+</head>
+<body>
+  <header>
+    <div class="kicker">夜  岛</div>
+    <h1>一百零八盏灯</h1>
+    <p class="sub">共 <b>108</b> 盏 · 已点亮 <b>4</b> 盏 · 点一盏，进一关</p>
+  </header>
+
+  <nav class="route">
+    <a class="lamp" href="play-10.html">
+      <div class="body"><i class="cap t"></i><span class="num">10</span><i class="cap b"></i></div>
+      <div class="name">一块石头</div>
+      <div class="tag">加煤让杆变长<br>胀到窗口才顶开</div>
+    </a>
+    <a class="lamp" href="play-11.html">
+      <div class="body"><i class="cap t"></i><span class="num">11</span><i class="cap b"></i></div>
+      <div class="name">同样一块石</div>
+      <div class="tag">换挂点调射程<br>对上靶距再发射</div>
+    </a>
+    <a class="lamp" href="play-12.html">
+      <div class="body"><i class="cap t"></i><span class="num">12</span><i class="cap b"></i></div>
+      <div class="name">一块一块跳过去</div>
+      <div class="tag">按住蓄力<br>跳距对上下一块</div>
+    </a>
+    <a class="lamp" href="play-13.html">
+      <div class="body"><i class="cap t"></i><span class="num">13</span><i class="cap b"></i></div>
+      <div class="name">涨潮跳石</div>
+      <div class="tag">水在涨、人在追<br>慢一拍就没得踩</div>
+    </a>
+  </nav>
+
+  <footer>
+    剩下的 104 盏还黑着 · <a href="https://github.com/NiuPiTang007/yedaoo-108">源码</a>
+  </footer>
+</body>
+</html>
