@@ -771,6 +771,11 @@
    * 玩家做的事：站在一块石头上，按住蓄力，让「跳距」对上「到下一块」的距离，松手。 */
   /* 浮力岛（01）：盐水密度是可调的一个量，九只密度不同的球各有一个"悬浮点"。
    * 调的不是球、是水 —— 这就是 01-A-1 要教的那句话：浮起来不是箱子变轻，是水变重。 */
+  /* 货舱岛（01-A-2）：同样的载重，箱体越大排水越多、越浮得住。
+   * 玩家只选箱体档（九档体积），选对了箱子浮在吃水线上，灯亮。 */
+  var CARGO = (ISLAND && ISLAND.cargo) || null;
+  var cargoBoxes = [], cargoLit = 0, cargoFlip = 0;
+
   var BUOY = (ISLAND && ISLAND.buoy) || null;
   var buoySalt = 0, buoyHolding = false, buoyBalls = [], buoyLit = 0, buoyMsg = '', buoyMsgT = 0;
 
@@ -804,6 +809,73 @@
     return Math.abs(nx.cfg.z - jumpStones[jumpIdx].cfg.z);
   }
 
+  function cargoNear() {
+    if (!CARGO) return null;
+    var best = null, bd = 3.2;
+    cargoBoxes.forEach(function (c) {
+      var dx = c.cfg.x - hero.x, dz = c.cfg.z - hero.z;
+      var dd = dx * dx + dz * dz;
+      if (dd < bd) { bd = dd; best = c; }
+    });
+    return best;
+  }
+  function cargoVol(c) { return CARGO.sizes[c.sel]; }
+  function cargoFloats(c) { return c.cfg.m / cargoVol(c) <= CARGO.rho; }
+  function cargoBuild() {
+    if (!CARGO) return;
+    var g = new THREE.BoxGeometry(1, 0.9, 1);
+    CARGO.boxes.forEach(function (b) {
+      var mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#7a6344' }));
+      mesh.position.set(b.x, CARGO.rho > 0 ? 0.35 : 0.35, b.z);
+      scene.add(mesh);
+      cargoBoxes.push({ cfg: b, mesh: mesh, sel: 0, lit: false });
+    });
+    cargoApply();
+  }
+  function cargoApply() {
+    if (!CARGO) return;
+    cargoBoxes.forEach(function (c) {
+      var side = Math.cbrt(cargoVol(c));
+      var ok = cargoFloats(c);
+      c.mesh.scale.set(side, side, side);
+      /* 浮：吃水 60%，露一半在水面；沉：落到底 */
+      c.mesh.position.y = ok ? 0.05 : -0.55;
+      if (ok && !c.lit) { c.lit = true; cargoLit++; score = cargoLit; sfx('gate');
+        post({ type: 'state', phase: phase, score: score }); }
+      c.mesh.material.color.set(ok ? '#8f7550' : '#4a4030');
+    });
+  }
+  function cargoCycle() {
+    if (!CARGO) return;
+    var c = cargoNear();
+    if (!c) { jumpToast('走到箱子边再按 E'); return; }
+    c.sel = (c.sel + 1) % CARGO.sizes.length;
+    blip(420 + c.sel * 50, 0.06, 'square', 0.04, 460 + c.sel * 50);
+    cargoApply();
+    jumpToast('箱体 ' + cargoVol(c).toFixed(2) + ' m³ · 载重 ' + c.cfg.m.toFixed(2)
+      + (cargoFloats(c) ? ' · 浮着' : ' · 沉了'));
+  }
+  window.__cargoSel = function (id, tier) {
+    var c = null; cargoBoxes.forEach(function (x) { if (x.cfg.id === id) c = x; });
+    if (!c) return null;
+    c.sel = Math.max(0, Math.min(CARGO.sizes.length - 1, tier | 0));
+    cargoApply();
+    return { id: id, sel: c.sel, v: cargoVol(c), m: c.cfg.m, floats: cargoFloats(c), lit: cargoLit };
+  };
+  window.__cargoAll = function () {
+    return cargoBoxes.map(function (c) { return { id: c.cfg.id, sel: c.sel, lit: c.lit }; });
+  };
+  window.__cargoSolve = function () {
+    var n = 0;
+    for (var i = 0; i < CARGO.boxes.length; i++) {
+      var b = CARGO.boxes[i], best = -1;
+      for (var k = 0; k < CARGO.sizes.length; k++) {
+        if (b.m / CARGO.sizes[k] <= CARGO.rho) { best = k; break; }
+      }
+      if (best >= 0) { window.__cargoSel(b.id, best); n++; }
+    }
+    return { lit: n, total: CARGO.boxes.length };
+  };
   function buoyRho() {
     return BUOY.rho0 + (BUOY.rho1 - BUOY.rho0) * buoySalt;
   }
@@ -1110,6 +1182,7 @@
 
   jumpBuild();
   buoyBuild();
+  cargoBuild();
   raceBuild();
   window.__raceState = function () {
     return { idx: rivalIdx, t: +rivalT.toFixed(2), fly: !!rivalFly, lost: raceLost,
@@ -3308,6 +3381,9 @@
         return { v: ta == null ? '--' : String(ta), u: '°' };
       }
       case 'shots': return { v: String(trebShots), u: '发' };
+      /* 01-A-2（19）：手上这只箱子的体积与载重 */
+      case 'boxv': { var c1 = cargoNear(); return { v: c1 ? cargoVol(c1).toFixed(2) : '--', u: 'm³' }; }
+      case 'load': { var c2 = cargoNear(); return { v: c2 ? c2.cfg.m.toFixed(2) : '--', u: 't' }; }
       /* 01-A-1（18）：盐度百分比 + 当前盐水密度 */
       case 'salt': return { v: (buoySalt * 100).toFixed(0), u: '%' };
       case 'rho': return { v: buoyRho().toFixed(3), u: 'g/cm³' };
@@ -3975,6 +4051,10 @@
         if (event.code === 'KeyE' || event.code === 'Space') { buoyDown(); event.preventDefault(); return; }
         return;
       }
+      if (CARGO) {
+        if (event.code === 'KeyE') { cargoCycle(); return; }
+        return;
+      }
       if (event.code === 'KeyE') { trebCycle(); return; }
       if (event.code === 'KeyF') { trebFire(); return; }
     }
@@ -4271,6 +4351,8 @@
       } else if (BUOY) {
         /* 浮力岛（01）：按住加盐、松开回淡，盐水密度一变，九只球的悬浮高度跟着变。 */
         buoyStep(dt);
+      } else if (CARGO) {
+        /* 货舱岛（01-A-2）：只有选档，没有连续量 —— 选对箱体，箱子自己浮起来。 */
       } else if (TREB) {
         /* 投石岛（11）：臂回落、弹丸走抛物线、落地判命中，灯按命中亮。 */
         trebStep(dt);

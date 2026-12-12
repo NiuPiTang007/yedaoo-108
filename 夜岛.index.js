@@ -623,5 +623,40 @@ window.ISLAND_INDEX = [
     "file": "src/islands/18.js",
     "hideWalk": true,
     "like": "像在死海里躺着浮起来——不是人变轻，是水变咸"
+  },
+  {
+    "id": "19",
+    "n": 19,
+    "name": "沉船货舱",
+    "line": "同样重的东西，摊得开就浮得住。",
+    "timeout": 100,
+    "rule": "九只箱子载重各不相同，箱体只能选九档体积。选小了排水不够沉底，选大了浮得太高、吃水不对。",
+    "goal": "载重改不了，<b>能改的只有箱体大小</b>——同样重的货，箱子大一点就浮得住。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "灯",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "boxv",
+        "label": "箱体",
+        "unit": "m³",
+        "min": 0,
+        "max": 1
+      },
+      {
+        "key": "load",
+        "label": "载重",
+        "unit": "t",
+        "min": 0,
+        "max": 1
+      }
+    ],
+    "file": "src/islands/19.js",
+    "hideWalk": true,
+    "like": "像装货上船：货还是那批货，换个大箱子就不沉了"
   }
 ];
