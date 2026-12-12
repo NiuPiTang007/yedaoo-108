@@ -549,5 +549,44 @@ window.ISLAND_INDEX = [
     "file": "src/islands/16.js",
     "hideWalk": true,
     "like": "像真的投石机：换个挂点，石头就飞不到原来那么远"
+  },
+  {
+    "id": "17",
+    "n": 17,
+    "name": "湿石",
+    "line": "石头湿了会滑，蓄力得反着调。",
+    "timeout": 105,
+    "rule": "干石落地就站住，湿石还会顺原方向再滑 0.85 m——比石头半径还远。同样的间距，湿的那段要少蓄一点，跳短了让滑行补上。",
+    "goal": "石头干湿不一样——<b>湿的那块落上去还会滑</b>，少蓄一点、让滑行补上最后一段。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "石",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "ground",
+        "label": "这块",
+        "unit": "",
+        "min": 0,
+        "max": 0
+      },
+      {
+        "key": "hop",
+        "label": "跳距",
+        "unit": "m",
+        "min": 0,
+        "max": 5
+      }
+    ],
+    "band": {
+      "key": "jump",
+      "label": "下一块"
+    },
+    "file": "src/islands/17.js",
+    "hideWalk": true,
+    "like": "像在潮间带跳石头：干石头踩得住，青苔石头一脚滑出去"
   }
 ];

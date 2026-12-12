@@ -928,7 +928,9 @@
     var from = jumpStones[jumpIdx];
     var z1 = from.cfg.z - d;                 /* 朝 -z 跳 */
     var nx = jumpNext();
-    var err = nx ? (z1 - nx.cfg.z) : 0;
+    /* 湿石（17 关 02-C-2）：落上去还会沿原方向再滑一段 —— 蓄力要多补 slip 才滑得到石心 */
+    var slip = (nx && nx.cfg.wet) ? (nx.cfg.slip || 0.45) : 0;
+    var err = nx ? ((z1 - slip) - nx.cfg.z) : 0;
     var ok = nx && Math.abs(err) <= JUMP.hitR;
     /* 涨潮（13 关，D-162）：落点那块石头已经被水漫过顶面 —— 跳得再准也站不住。
      * "石头没变、能踩的时间在变少"就落在这一句上，不靠 HUD 说教。 */
@@ -1068,16 +1070,19 @@
     return { dist: d, idx: jumpIdx, score: score };
   };
   /* 同步跳：不推飞行帧，直接判 —— 验收器一次跑完九块不用等动画 */
-  window.__jumpDo = function () {
+  window.__jumpDo = function (opts) {
     if (!JUMP) return null;
     var nx = jumpNext();
     if (!nx) return { done: true, idx: jumpIdx, score: score };
     var gap = jumpGap();
-    var v = Math.sqrt(gap * JUMP.g);
+    var slipReal = nx.cfg.wet ? (nx.cfg.slip || 0.45) : 0;
+    /* opts.ignoreSlip：验收负例 —— 蓄力只按间距算、不管石头湿（落地照样滑） */
+    var slipUse = (opts && opts.ignoreSlip) ? 0 : slipReal;
+    var v = Math.sqrt(Math.max(0.6, gap - slipUse) * JUMP.g);
     var k = (v - JUMP.vMin) / (JUMP.vMax - JUMP.vMin);
     jumpChargeT = Math.max(0, Math.min(JUMP.chargeTime, k * JUMP.chargeTime));
     var d = jumpDist();
-    var err = (jumpStones[jumpIdx].cfg.z - d) - nx.cfg.z;
+    var err = (jumpStones[jumpIdx].cfg.z - d - slipReal) - nx.cfg.z;
     var ok = Math.abs(err) <= JUMP.hitR;
     if (ok) { jumpIdx++; jumpLit[jumpIdx] = true; jumpStones[jumpIdx].lit = true;
       hero.x = nx.cfg.x; hero.z = nx.cfg.z; hero.y = JUMP_TOP; }
@@ -3226,6 +3231,12 @@
         return { v: ta == null ? '--' : String(ta), u: '°' };
       }
       case 'shots': return { v: String(trebShots), u: '发' };
+      /* 02-C-2（17）：下一块石头是干是湿 —— 湿的要靠多蓄 0.45 m 顶回来 */
+      case 'ground': {
+        var gn = jumpNext();
+        if (!gn) return { v: '--', u: '' };
+        return { v: gn.cfg.wet ? '湿' : '干', u: '' };
+      }
       /* 02-B-2（16）：手上这台机器的力臂长度 */
       case 'arm': {
         var tl = (TREB && TREB.mode === 'arm' && trebCur) ? TREB.arms[trebCur.sel] : null;
