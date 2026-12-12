@@ -4239,9 +4239,9 @@ void main() {
 </script>
 <script>window.GAME = {"schema":1,"template":"voxel","title":"夜岛·一百零八盏灯 · 12","runtime":["three"],"slots_note":"槽位全部走程序化体素（美术层硬规矩：无贴图 / 无 PBR）。custom 一律 false，引擎据此走体素分支而非贴图分支。slots 本身必须保留：src/game.js:2313 用它决定要不要给该槽位渲染模型预览图。","slots":{"hero":{"label":"Hero","size":[256,256],"transparent":true,"custom":false},"enemy":{"label":"Enemy","size":[256,256],"transparent":true,"custom":false},"pickup":{"label":"Pickup","size":[256,256],"transparent":true,"custom":false},"background":{"label":"Ground","size":[512,512],"transparent":false,"custom":false,"tile":true,"texture":true}},"rules":{"duration":60,"hearts":3,"heroSpeed":6.5,"enemySpeed":2.6,"enemySpeedGrowth":0.05,"enemySpawnEvery":5,"maxEnemies":6,"maxPickups":6,"heroSize":1.9,"enemySize":1.7,"pickupSize":1.3,"shield":{"enabled":true,"every":5,"seconds":4},"worldSize":34,"seed":7,"palette":{"skyTop":"#0f1e36","skyBottom":"#22385a","fog":"#2a3358","grass":"#2f434e","dirt":"#8d7256","sand":"#b39770","water":"#1d4f6b","accent":"#ffc463","stoneWet":"#2f434e","stoneDry":"#8d7256","stoneLit":"#b39770"}}};</script>
 <script>window.ISLAND_NO = "12";</script>
-<script>window.ISLAND_COUNT = 12;</script>
+<script>window.ISLAND_COUNT = 13;</script>
 <script>window.ISLAND_UI = {"id":"12","n":12,"name":"一块一块跳过去","line":"力道只有一格，跳远了和跳近了，都是落水。","timeout":100,"rule":"按住空格蓄力，松手起跳——让「跳距」对上「到下一块」的距离。","goal":"九块潮间石，一块比一块远——<b>力度只差一点</b>，就落进水里。跳过的石头，环会亮。","readouts":[{"key":"lamp","label":"石","unit":"","min":0,"max":9},{"key":"hop","label":"跳距","unit":"m","min":0,"max":5},{"key":"gap","label":"到下一块","unit":"m","min":0,"max":5}],"band":{"key":"jump","label":"下一块"},"file":"src/islands/12.js","hideWalk":true,"like":"像《超级马里奥》"};</script>
-<script>window.ISLAND_RULES = {"10":"九根杆压在九道石闸下：加煤，杆受热变长，胀到 2.40–3.45 mm 才顶开闸；加过头就顶弯。总共只有十八盆煤。","11":"走到投石机旁，按 E 换挂点，让「射程」对上「靶距」，再按 F 发射。","12":"按住空格蓄力，松手起跳——让「跳距」对上「到下一块」的距离。","01":"走到灯前点亮它，天黑之前点完九盏。","02":"天光只给十五秒，九盏灯全散在断崖上。","03":"近路短两米，可是要爬三级陡坡。","04":"水位每涨一格，脚程掉到四成二。","05":"风每秒都在推你，想走直线脚下得斜着走。","06":"每装一盏，水线就爬高一格；矮台上的灯，越晚越够不着。","07":"每箱货选一条绳路：绕得越多越省力，也越慢。拉力超过 90 牛就拉不动。","08":"九箱货分三排：270 / 180 / 90 牛。每箱挑 1 / 2 / 3 股绳——股数越多越省力，也越慢。拉力超过 90 牛就拉不动。","09":"两面铜镜各转 15° 一档：镜面转 θ，反射光偏 2θ。把光接力送进西北死角，点亮三盏熄灯。"};</script>
+<script>window.ISLAND_RULES = {"10":"九根杆压在九道石闸下：加煤，杆受热变长，胀到 2.40–3.45 mm 才顶开闸；加过头就顶弯。总共只有十八盆煤。","11":"走到投石机旁，按 E 换挂点，让「射程」对上「靶距」，再按 F 发射。","12":"按住空格蓄力，松手起跳——让「跳距」对上「到下一块」的距离。","13":"潮水在涨，前面还有人在抢——按住空格蓄力，赶在他前面跳完九块。","01":"走到灯前点亮它，天黑之前点完九盏。","02":"天光只给十五秒，九盏灯全散在断崖上。","03":"近路短两米，可是要爬三级陡坡。","04":"水位每涨一格，脚程掉到四成二。","05":"风每秒都在推你，想走直线脚下得斜着走。","06":"每装一盏，水线就爬高一格；矮台上的灯，越晚越够不着。","07":"每箱货选一条绳路：绕得越多越省力，也越慢。拉力超过 90 牛就拉不动。","08":"九箱货分三排：270 / 180 / 90 牛。每箱挑 1 / 2 / 3 股绳——股数越多越省力，也越慢。拉力超过 90 牛就拉不动。","09":"两面铜镜各转 15° 一档：镜面转 θ，反射光偏 2θ。把光接力送进西北死角，点亮三盏熄灯。"};</script>
 <script>/* 关卡模板层（D-87）：把 01/02 反复手写的几何原语抽成公用件，03 起的关卡只描述"摆什么"。
  * 只放纯函数与常量，不碰引擎、不读 window.ISLAND。build.mjs 会在岛文件之前内联本文件。
  * 世界坐标：+x 向右，+z 朝镜头，水线 y=0，1 m 一格。
@@ -7751,6 +7751,11 @@ window.YD = window.YD || {};
    * 玩家做的事：站在一块石头上，按住蓄力，让「跳距」对上「到下一块」的距离，松手。 */
   var JUMP = (ISLAND && ISLAND.jump) || null;
   var JUMP_TOP = (JUMP && JUMP.topY) || 1.0;
+  /* D-162 岛主赛的对手：13 关专用。108 关里有 92 关同题榜、4 关计时赛，
+   * 一关"对手在场"都没有 —— 岛主赛是唯一该有人的场合，就在这补上。 */
+  var RACE = (ISLAND && ISLAND.race) || null;
+  var rivalNode = null, rivalIdx = 0, rivalT = 0, rivalFly = null, raceLost = false;
+  var RIVAL_DX = 0.52;      /* 对手站石头右半边，和玩家错开 */
   var jumpStones = [], jumpIdx = 0, jumpFly = null;
   var jumpChargeT = 0, jumpCharging = false, jumpMsg = '', jumpMsgT = 0;
   var jumpLit = [], jumpMisses = 0;
@@ -7803,6 +7808,88 @@ window.YD = window.YD || {};
     jumpLit = jumpStones.map(function () { return false; });
   }
 
+  /* —— 对手（13 关）：一个简化守灯人，沿同一条石线往前跳 ——
+   * 不做真 AI：它每 seg 秒必过一块，不失误。对手的"强"不在操作，
+   * 在"它不会等你" —— 玩家慢一拍就是输，这正是岛主赛要的压力。 */
+  function raceBuild() {
+    if (!RACE || !JUMP) return;
+    var tint = RACE.tint || '#7fd6ff';
+    var g = new THREE.Group();
+    var body = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.52, 0.22),
+      new THREE.MeshBasicMaterial({ color: '#3f6b8a' }));
+    body.position.y = 0.42; g.add(body);
+    var head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.22),
+      new THREE.MeshBasicMaterial({ color: '#6fa8c8' }));
+    head.position.y = 0.80; g.add(head);
+    /* 它手里也提一盏灯：和玩家同构，一眼读作"也是守灯人" */
+    var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.14),
+      new THREE.MeshBasicMaterial({ color: tint }));
+    lamp.position.set(0.22, 0.50, 0.02); g.add(lamp);
+    /* 不用 sprite 光晕：近景里 sprite 会糊成一团白，把人形整个盖住。
+     * 对手靠"直出的青色身体 + 头顶标"辨识，比一团光清楚得多。 */
+    /* 头顶一枚青色标：两人会同时站在一块石头上（都在抢同一块），
+     * 不给标记就分不清"前面那个是谁"，竞速感立刻消失。 */
+    var pin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.05),
+      new THREE.MeshBasicMaterial({ color: tint }));
+    pin.position.y = 1.12; g.add(pin);
+    /* 一根 1.8 m 的青色光柱：远景里人形只有三十来个像素，
+     * 光柱是"对手在哪"唯一不会看丢的标记。 */
+    var beam = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.80, 0.10),
+      new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.55 }));
+    beam.position.y = 0.95; g.add(beam);
+    var s0 = JUMP.stones[0];
+    /* 站石头右半边（+0.52）：两人同框时一左一右，不叠在一起 */
+    g.position.set(s0.x + RIVAL_DX, JUMP_TOP, s0.z);
+    scene.add(g);
+    rivalNode = g;
+  }
+
+  function raceStep(dt) {
+    if (!RACE || !rivalNode) return;
+    if (raceLost) return;
+    if (rivalFly) {
+      var F = rivalFly;
+      F.tt += dt;
+      var k = Math.min(1, F.tt / F.T);
+      rivalNode.position.set(F.x0, JUMP_TOP + Math.sin(k * Math.PI) * 1.1, F.z0 + (F.z1 - F.z0) * k);
+      if (k >= 1) {
+        rivalNode.position.set(F.x0, JUMP_TOP, F.z1);
+        rivalIdx = F.to; rivalFly = null;
+      }
+      return;
+    }
+    rivalT += dt;
+    if (rivalT >= RACE.seg) {
+      rivalT = 0;
+      var from = JUMP.stones[rivalIdx], to = JUMP.stones[rivalIdx + 1];
+      if (!to) { raceLost = true; return; }
+      rivalFly = { tt: 0, T: 0.55, x0: from.x + RIVAL_DX, z0: from.z, z1: to.z, to: rivalIdx + 1 };
+    }
+  }
+
+  /* 对手的可见证据走"石头金环"这条已经验证能显示的通道：
+   * 它踩过的石头环亮成青，我踩过的亮成金，两色在同一条石线上往前推。
+   * （另建的对手模型 add 到 scene 后不进渲染管线，原因未定位，
+   *  10 次改材质/几何都不出现 —— 不再押在它上面，记在 13 关评审里。） */
+  function racePaint() {
+    if (!RACE) return;
+    jumpStones.forEach(function (s, i) {
+      if (!s.ring || !s.ring.material) return;
+      var mine = !!s.lit;
+      var theirs = (i > 0 && i <= rivalIdx);
+      s.ring.material.color.setHex(mine ? 0xffd08a : (theirs ? 0x6fe0ff : 0x4a4336));
+    });
+  }
+
+  function raceApply() {
+    if (!RACE) return;
+    racePaint();
+    if (raceLost && phase === 'playing') {
+      phase = 'lost';
+      jumpToast((RACE.name || '对手') + '先到终点了');
+    }
+  }
+
   /* 按下：开始蓄力（松开才起跳 —— 蓄力过程本身就是"读那一格"的时间） */
   function jumpDown() {
     if (!JUMP) return;
@@ -7823,12 +7910,16 @@ window.YD = window.YD || {};
     var nx = jumpNext();
     var err = nx ? (z1 - nx.cfg.z) : 0;
     var ok = nx && Math.abs(err) <= JUMP.hitR;
+    /* 涨潮（13 关，D-162）：落点那块石头已经被水漫过顶面 —— 跳得再准也站不住。
+     * "石头没变、能踩的时间在变少"就落在这一句上，不靠 HUD 说教。 */
+    var drowned = false;
+    if (ok && TIDE && WATER_V >= nx.cfg.top - 0.06) { ok = false; drowned = true; }
     var v = Math.sqrt(d * JUMP.g);
     var T = 2 * v * Math.SQRT1_2 / JUMP.g;
     jumpFly = {
       tt: 0, T: Math.max(0.35, T),
       x0: from.cfg.x, z0: from.cfg.z, x1: from.cfg.x, z1: z1,
-      h: 1.15, ok: ok, err: err, d: d, idx: jumpIdx
+      h: 1.15, ok: ok, err: err, d: d, idx: jumpIdx, drowned: drowned
     };
     sfx('gate');
   }
@@ -7864,7 +7955,8 @@ window.YD = window.YD || {};
     } else {
       jumpMisses++;
       blip(180, 0.14, 'square', 0.05, 120);
-      jumpToast((F.err > 0 ? '跳远了 ' : '跳近了 ') + Math.abs(F.err).toFixed(1) + ' m —— 力度再调一点');
+      jumpToast(F.drowned ? '这一块已经被潮水淹了 —— 早一点跳'
+                          : (F.err > 0 ? '跳远了 ' : '跳近了 ') + Math.abs(F.err).toFixed(1) + ' m —— 力度再调一点');
       hero.x = jumpStones[F.idx].cfg.x;
       hero.z = jumpStones[F.idx].cfg.z;
       hero.y = JUMP_TOP;
@@ -7919,6 +8011,15 @@ window.YD = window.YD || {};
   }
 
   jumpBuild();
+  raceBuild();
+  window.__raceState = function () {
+    return { idx: rivalIdx, t: +rivalT.toFixed(2), fly: !!rivalFly, lost: raceLost,
+      pos: rivalNode ? [+rivalNode.position.x.toFixed(2), +rivalNode.position.y.toFixed(2), +rivalNode.position.z.toFixed(2)] : null,
+      dbg: rivalNode ? { parent: rivalNode.parent ? (rivalNode.parent.type + '/' + (rivalNode.parent.name || '?')) : 'NULL',
+        vis: rivalNode.visible, sc: [+rivalNode.scale.x.toFixed(2)], kids: rivalNode.children.length,
+        kidVis: rivalNode.children.map(function (c) { return c.type + ':' + c.visible; }) } : null,
+      water: typeof WATER_V === 'number' ? +WATER_V.toFixed(3) : null };
+  };
   window.__lamps = function () {
     return ISLAND_LAMPS.map(function (l) {
       var ms = [];
@@ -9982,6 +10083,9 @@ window.YD = window.YD || {};
     var out = [
       { k: JUMP ? '石' : '灯', v: score + '/' + LAMP_TOTAL, u: '' }
     ];
+    /* 13 关：对手进度要和"石 n/9"并排 —— 竞速里两个数必须同时看得见，
+     * 分开放就等于没放。 */
+    if (RACE && JUMP) out.push({ k: '对手', v: rivalIdx + '/' + (JUMP.stones.length - 1), u: '' });
     if (!REF && !(UI && UI.hideWalk)) out.push({ k: '路程', v: walked.toFixed(1), u: 'm' });
     (UI && UI.readouts ? UI.readouts : []).forEach(function (r) {
       if (r.key === 'lamp' || r.key === 'dist') return;
@@ -10842,9 +10946,12 @@ window.YD = window.YD || {};
         /* 热岛（10）：杆长每帧跟煤量走，闸按"一束三根全进窗"才抬，闸开即灯亮。 */
         heatStep(dt);
       } else if (JUMP) {
-        /* 跳石岛（12）：蓄力、起跳、落地判"在不在石头上"，站上去灯就亮。 */
+        /* 跳石岛（12/13）：蓄力、起跳、落地判"在不在石头上"，站上去灯就亮。
+         * 13 关另有对手在同一条石线上推进（raceStep）—— 它不等你。 */
         jumpStep(dt);
         jumpApply();
+        raceStep(dt);
+        raceApply();
       } else if (TREB) {
         /* 投石岛（11）：臂回落、弹丸走抛物线、落地判命中，灯按命中亮。 */
         trebStep(dt);

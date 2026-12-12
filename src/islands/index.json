@@ -123,6 +123,45 @@
    "file": "src/islands/12.js",
    "hideWalk": true,
    "like": "像《超级马里奥》"
+  },
+  {
+   "id": "13",
+   "n": 13,
+   "name": "涨潮跳石",
+   "line": "石头没变，能踩的时间在变少。",
+   "timeout": 110,
+   "rule": "潮水在涨，前面还有人在抢——按住空格蓄力，赶在他前面跳完九块。",
+   "goal": "九块石头一块比一块远，<b>水在涨、人在追</b>——慢一拍就没得踩了。",
+   "readouts": [
+    {
+     "key": "lamp",
+     "label": "石",
+     "unit": "",
+     "min": 0,
+     "max": 9
+    },
+    {
+     "key": "hop",
+     "label": "跳距",
+     "unit": "m",
+     "min": 0,
+     "max": 5
+    },
+    {
+     "key": "gap",
+     "label": "到下一块",
+     "unit": "m",
+     "min": 0,
+     "max": 5
+    }
+   ],
+   "band": {
+    "key": "jump",
+    "label": "下一块"
+   },
+   "file": "src/islands/13.js",
+   "hideWalk": true,
+   "like": "像《超级马里奥》的岛主赛"
   }
  ]
 }
