@@ -8081,7 +8081,7 @@ window.YD = window.YD || {};
     var box = new THREE.BoxGeometry(1, 1, 1);
     var ball = new THREE.SphereGeometry(0.5, 10, 8);
     var mBase = new THREE.MeshLambertMaterial({ color: '#4e4739' });
-    var mPost = new THREE.MeshLambertMaterial({ color: '#5a5343' });
+    var mPost = new THREE.MeshLambertMaterial({ color: '#3b382f' });
     var mArm = new THREE.MeshLambertMaterial({ color: '#6b5c42' });
     var mWt = new THREE.MeshLambertMaterial({ color: '#3c3830' });
     var mCup = new THREE.MeshLambertMaterial({ color: '#7a6a4a' });
@@ -8096,7 +8096,7 @@ window.YD = window.YD || {};
       /* 投篮机：底座 + 立柱 + 抬起的臂；筐：立柱 + 背板 + 金环 */
       var mHoop = new THREE.MeshLambertMaterial({ color: '#d8a24a' });
       var mBoard = new THREE.MeshLambertMaterial({ color: '#5a5348' });
-      var mStan = new THREE.MeshLambertMaterial({ color: '#6a6353' });
+      var mStan = new THREE.MeshLambertMaterial({ color: '#403c33' });
       TREB.machines.forEach(function (mm) {
         var y0 = TREB_DECKY;
         var base = new THREE.Mesh(box, mBase);
@@ -8146,20 +8146,31 @@ window.YD = window.YD || {};
         flash.scale.set(1.6, 1.6, 1);
         flash.position.set(mm.target.x, hY + 0.50, mm.target.z);
         scene.add(flash);
-        /* 横梁：筐前 1.5 m 一道，低弧撞、高弧过 */
+        /* 横梁：筐前 1.5 m 一道，低弧撞、高弧过。
+           造型语言：红白警示条 + 两端红灯 = 障碍，和挂筐的细立杆明确分开 */
         if (mm.beam) {
           var bz = mm.target.z + mm.beam.back;
           var by = y0 + mm.beam.h;
-          var mBeam = new THREE.MeshLambertMaterial({ color: '#8a6a48' });
-          var bar = new THREE.Mesh(box, mBeam);
-          bar.scale.set(1.10, 0.10, 0.10);
-          bar.position.set(mm.target.x, by, bz);
-          scene.add(bar);
+          var SEG = 5, sw = 1.14 / SEG;
+          for (var si = 0; si < SEG; si++) {
+            var mSeg = new THREE.MeshLambertMaterial({ color: si % 2 ? '#e8e0d2' : '#c4483c' });
+            var seg = new THREE.Mesh(box, mSeg);
+            seg.scale.set(sw * 0.94, 0.13, 0.13);
+            seg.position.set(mm.target.x - 0.57 + sw * (si + 0.5), by, bz);
+            scene.add(seg);
+          }
+          var mBeamLeg = new THREE.MeshLambertMaterial({ color: '#33373a' });
           [-0.52, 0.52].forEach(function (dx) {
-            var leg = new THREE.Mesh(box, mStan);
-            leg.scale.set(0.10, mm.beam.h, 0.10);
+            var leg = new THREE.Mesh(box, mBeamLeg);
+            leg.scale.set(0.09, mm.beam.h, 0.09);
             leg.position.set(mm.target.x + dx, y0 + mm.beam.h * 0.5, bz);
             scene.add(leg);
+          });
+          [-0.60, 0.60].forEach(function (dx) {
+            var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6),
+              new THREE.MeshBasicMaterial({ color: '#ff5a3c' }));
+            bulb.position.set(mm.target.x + dx, by + 0.11, bz);
+            scene.add(bulb);
           });
         }
         trebMach.push({
@@ -8190,8 +8201,8 @@ window.YD = window.YD || {};
       arm.scale.set(0.16, 0.16, 2.30);
       arm.position.set(0, 0, -0.55);
       pivot.add(arm);
-      /* 配重：m 越大块越大 —— 石头的"重"是看得见的 */
-      var wS = 0.24 + mm.m * 0.10;
+      /* 配重：m 越大块越大 —— 石头的"重"是看得见的（angle 模式无 m，给固定块） */
+      var wS = mm.m ? 0.24 + mm.m * 0.10 : 0.30;
       var wt = new THREE.Mesh(box, mWt);
       wt.scale.set(wS, wS, wS);
       wt.position.set(0, -wS * 0.5, 0.62);
