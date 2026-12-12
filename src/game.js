@@ -777,6 +777,10 @@
    * 和 18 关同样是浮力，但操作反了：那边是"让水变重"，这边是"让浮筒变大"。 */
   var HOIST = (ISLAND && ISLAND.hoist) || null;
   var hoistItems = [], hoistLit = 0, hoistHold = null;
+  /* 渡口筏（01-C-1）：每只筏吃水 = 载重 × k，要正好落在它自己的吃水线。
+   * 九档货、九只筏 → 一一配对，配对题。 */
+  var RAFT = (ISLAND && ISLAND.raft) || null;
+  var raftItems = [], raftLit = 0;
 
   var CARGO = (ISLAND && ISLAND.cargo) || null;
   var cargoBoxes = [], cargoLit = 0, cargoFlip = 0;
@@ -919,6 +923,79 @@
       if (r && r.ok) n++;
     }
     return { lit: n, total: HOIST.items.length };
+  };
+  function raftNear() {
+    if (!RAFT) return null;
+    var best = null, bd = 3.0;
+    raftItems.forEach(function (r) {
+      var dx = r.cfg.x - hero.x, dz = r.cfg.z - hero.z;
+      var dd = dx * dx + dz * dz;
+      if (dd < bd) { bd = dd; best = r; }
+    });
+    return best;
+  }
+  function raftBuild() {
+    if (!RAFT) return;
+    var deckG = new THREE.BoxGeometry(1.05, 0.10, 1.05);
+    var crateG = new THREE.BoxGeometry(0.46, 0.42, 0.46);
+    RAFT.items.forEach(function (b) {
+      var deck = new THREE.Mesh(deckG, new THREE.MeshLambertMaterial({ color: '#7a6448' }));
+      deck.position.set(b.x, -0.02, b.z);
+      scene.add(deck);
+      var crate = new THREE.Mesh(crateG, new THREE.MeshLambertMaterial({ color: '#b0855a' }));
+      crate.position.set(b.x, 0.22, b.z);
+      scene.add(crate);
+      raftItems.push({ cfg: b, deck: deck, crate: crate, idx: 0, lit: false });
+    });
+  }
+  function raftDraft(r) {
+    return RAFT.weights[r.idx] * RAFT.k;
+  }
+  function raftStep(dt) {
+    if (!RAFT) return;
+    raftItems.forEach(function (r) {
+      var d = raftDraft(r);
+      r.deck.position.y = -0.02 - d * 0.42;
+      r.crate.position.y = 0.22 - d * 0.42;
+      var ok = Math.abs(d - r.cfg.target) <= RAFT.hit;
+      if (ok && !r.lit) {
+        r.lit = true; raftLit++; score = raftLit;
+        r.deck.material.color.set('#c8b06a');
+        sfx('gate');
+        post({ type: 'state', phase: phase, score: score });
+      }
+    });
+  }
+  function raftPick() {
+    var r = raftNear();
+    if (!r) return;
+    r.idx = (r.idx + 1) % RAFT.weights.length;
+    r.lit = false;
+  }
+  window.__raftPick = function (id, idx) {
+    var r = null; raftItems.forEach(function (x) { if (x.cfg.id === id) r = x; });
+    if (!r) return null;
+    r.idx = idx; r.lit = false;
+    var d = raftDraft(r);
+    var ok = Math.abs(d - r.cfg.target) <= RAFT.hit;
+    if (ok && !r.lit) { r.lit = true; raftLit++; score = raftLit; }
+    else if (!ok && r.lit) { r.lit = false; raftLit = Math.max(0, raftLit - 1); score = raftLit; }
+    return { id: id, idx: idx, draft: +d.toFixed(2), target: r.cfg.target, ok: ok, lit: raftLit };
+  };
+  window.__raftSolve = function () {
+    var n = 0;
+    raftItems.forEach(function (r) {
+      /* 找那只让吃水命中 target 的货 */
+      var best = -1, bd = 1e9;
+      for (var i = 0; i < RAFT.weights.length; i++) {
+        var d = Math.abs(RAFT.weights[i] * RAFT.k - r.cfg.target);
+        if (d < bd) { bd = d; best = i; }
+      }
+      var res = window.__raftPick(r.cfg.id, best);
+      if (res && res.ok) n++;
+    });
+    raftLit = n; score = n;
+    return { lit: n, total: raftItems.length };
   };
   function cargoNear() {
     if (!CARGO) return null;
@@ -1295,6 +1372,7 @@
   buoyBuild();
   cargoBuild();
   hoistBuild();
+  raftBuild();
   raceBuild();
   window.__raceState = function () {
     return { idx: rivalIdx, t: +rivalT.toFixed(2), fly: !!rivalFly, lost: raceLost,
@@ -4179,6 +4257,10 @@
       }
       return;
     }
+    if (RAFT && phase === 'playing' && !paused) {
+      if (event.code === 'KeyE') { raftPick(); return; }
+      return;
+    }
     if (CARGO && phase === 'playing' && !paused) {
       if (event.code === 'KeyE') { cargoCycle(); return; }
       return;
@@ -4485,6 +4567,9 @@
       } else if (HOIST) {
         /* 打捞岛（01-B-1）：按住往浮筒里打气，浮力涨到超过沉物重量，它才离底。 */
         hoistStep(dt);
+      } else if (RAFT) {
+        /* 渡口筏（01-C-1）：每只筏配一只货，吃水正好压到线。 */
+        raftStep(dt);
       } else if (CARGO) {
         /* 货舱岛（01-A-2）：只有选档，没有连续量 —— 选对箱体，箱子自己浮起来。 */
       } else if (TREB) {

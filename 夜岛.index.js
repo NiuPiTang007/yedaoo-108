@@ -770,5 +770,47 @@ window.ISLAND_INDEX = [
     "file": "src/islands/22.js",
     "hideWalk": true,
     "like": "像从深水里捞铁锚：水多深都得给那么多气"
+  },
+  {
+    "id": "23",
+    "n": 23,
+    "name": "渡口木筏",
+    "line": "吃水多深，只看压上去多重、摊得多开。",
+    "timeout": 120,
+    "rule": "九只筏的吃水线各不相同。靠近一只筏，按 E 换货，把吃水压到它自己的线上。",
+    "goal": "<b>每一只筏只配得上其中一只货</b>——这是配对题，不是一条线通到底。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "灯",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "draft",
+        "label": "吃水",
+        "unit": "m",
+        "min": 0,
+        "max": 2
+      },
+      {
+        "key": "line",
+        "label": "吃水线",
+        "unit": "m",
+        "min": 0,
+        "max": 2
+      },
+      {
+        "key": "cargo",
+        "label": "货",
+        "unit": "号",
+        "min": 0,
+        "max": 9
+      }
+    ],
+    "file": "src/islands/23.js",
+    "hideWalk": true,
+    "like": "像老渡口配载：货压多了船沉，压少了靠不了岸"
   }
 ];
