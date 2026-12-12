@@ -769,6 +769,11 @@
    * 与 11 关的分工：11 关是离散选档（近/中/远），这一关是连续蓄力（按住多久）。
    * 只让一个量变 —— 起跳速度 v；45° 固定，落点 d = v²/g。
    * 玩家做的事：站在一块石头上，按住蓄力，让「跳距」对上「到下一块」的距离，松手。 */
+  /* 浮力岛（01）：盐水密度是可调的一个量，九只密度不同的球各有一个"悬浮点"。
+   * 调的不是球、是水 —— 这就是 01-A-1 要教的那句话：浮起来不是箱子变轻，是水变重。 */
+  var BUOY = (ISLAND && ISLAND.buoy) || null;
+  var buoySalt = 0, buoyHolding = false, buoyBalls = [], buoyLit = 0, buoyMsg = '', buoyMsgT = 0;
+
   var JUMP = (ISLAND && ISLAND.jump) || null;
   var JUMP_TOP = (JUMP && JUMP.topY) || 1.0;
   /* D-162 岛主赛的对手：13 关专用。108 关里有 92 关同题榜、4 关计时赛，
@@ -799,6 +804,77 @@
     return Math.abs(nx.cfg.z - jumpStones[jumpIdx].cfg.z);
   }
 
+  function buoyRho() {
+    return BUOY.rho0 + (BUOY.rho1 - BUOY.rho0) * buoySalt;
+  }
+  function buoyY(cfg) {
+    var dr = buoyRho() - cfg.rho;
+    return cfg.yMid + Math.max(-1.35, Math.min(1.35, dr * BUOY.k));
+  }
+  function buoyBuild() {
+    if (!BUOY) return;
+    var sph = new THREE.SphereGeometry(0.22, 14, 10);
+    BUOY.balls.forEach(function (b) {
+      var c = b;
+      var post = new THREE.Mesh(new THREE.BoxGeometry(0.09, c.postH, 0.09),
+        new THREE.MeshLambertMaterial({ color: '#3d4a52' }));
+      post.position.set(c.x, c.postY, c.z);
+      scene.add(post);
+      /* 刻度环：球停在环心 = 这只的密度正好等于盐水密度 */
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.028, 6, 18),
+        new THREE.MeshLambertMaterial({ color: '#e8c37a' }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(c.x, c.yMid, c.z);
+      scene.add(ring);
+      var ball = new THREE.Mesh(sph, new THREE.MeshLambertMaterial({ color: c.color }));
+      ball.position.set(c.x, c.yMid, c.z);
+      scene.add(ball);
+      buoyBalls.push({ cfg: c, ball: ball, ring: ring, t: 0, lit: false });
+    });
+  }
+  function buoyDown() { if (BUOY) { buoyHolding = true; } }
+  function buoyUp() { buoyHolding = false; }
+  function buoyStep(dt) {
+    if (!BUOY) return;
+    if (buoyMsgT > 0) buoyMsgT = Math.max(0, buoyMsgT - dt);
+    if (buoyHolding) buoySalt = Math.min(1, buoySalt + dt / BUOY.fillTime);
+    else buoySalt = Math.max(0, buoySalt - dt / BUOY.drainTime);
+    buoyBalls.forEach(function (b) {
+      b.ball.position.y = buoyY(b.cfg);
+      if (b.lit) return;
+      var on = Math.abs(b.ball.position.y - b.cfg.yMid) <= BUOY.hitY;
+      b.t = on ? b.t + dt : 0;
+      b.ring.material.color.set(on ? '#ffe6a8' : '#e8c37a');
+      if (b.t >= BUOY.holdTime) {
+        b.lit = true; buoyLit++;
+        b.ring.material.color.set('#ffd06a');
+        score = buoyLit;
+        sfx('gate');
+        post({ type: 'state', phase: phase, score: score });
+      }
+    });
+  }
+  window.__buoySet = function (s) { buoySalt = Math.max(0, Math.min(1, s)); return buoyRho(); };
+  window.__buoyState = function () {
+    return { salt: +buoySalt.toFixed(3), rho: +buoyRho().toFixed(3), lit: buoyLit,
+      y: buoyBalls.map(function (b) { return +buoyY(b.cfg).toFixed(2); }) };
+  };
+  window.__buoyShoot = function (id) {
+    var b = null; buoyBalls.forEach(function (x) { if (x.cfg.id === id) b = x; });
+    if (!b) return null;
+    buoySalt = Math.min(1, Math.max(0, (b.cfg.rho - BUOY.rho0) / (BUOY.rho1 - BUOY.rho0)));
+    var y = buoyY(b.cfg), ok = Math.abs(y - b.cfg.yMid) <= BUOY.hitY;
+    if (ok && !b.lit) { b.lit = true; buoyLit++; score = buoyLit; }
+    return { id: id, salt: +buoySalt.toFixed(3), y: +y.toFixed(2), mid: b.cfg.yMid, ok: ok, lit: buoyLit };
+  };
+  window.__buoySolve = function () {
+    var n = 0;
+    for (var i = 0; i < BUOY.balls.length; i++) {
+      var r = window.__buoyShoot(BUOY.balls[i].id);
+      if (r && r.ok) n++;
+    }
+    return { lit: n, total: BUOY.balls.length };
+  };
   function jumpBuild() {
     if (!JUMP) return;
     var box = new THREE.BoxGeometry(1, 1, 1);
@@ -1033,6 +1109,7 @@
   }
 
   jumpBuild();
+  buoyBuild();
   raceBuild();
   window.__raceState = function () {
     return { idx: rivalIdx, t: +rivalT.toFixed(2), fly: !!rivalFly, lost: raceLost,
@@ -3231,6 +3308,9 @@
         return { v: ta == null ? '--' : String(ta), u: '°' };
       }
       case 'shots': return { v: String(trebShots), u: '发' };
+      /* 01-A-1（18）：盐度百分比 + 当前盐水密度 */
+      case 'salt': return { v: (buoySalt * 100).toFixed(0), u: '%' };
+      case 'rho': return { v: buoyRho().toFixed(3), u: 'g/cm³' };
       /* 02-C-2（17）：下一块石头是干是湿 —— 湿的要靠多蓄 0.45 m 顶回来 */
       case 'ground': {
         var gn = jumpNext();
@@ -3539,6 +3619,10 @@
           ? (TOUCH ? '按住「跳」蓄力' : '按住空格蓄力') + ' · 到下一块 ' + jumpGap().toFixed(1) + ' m'
           : (TOUCH ? '九块都点亮了' : '九块都点亮了'));
       }
+    }
+    if (BUOY) {
+      setHint(TOUCH ? '按住「加盐」· 让球浮进刻度环停住'
+        : '按住空格 / E 加盐 · 让球浮进刻度环停住 · 松手水会回淡');
     }
     if (TREB) {
       var tc5 = trebNear();
@@ -3887,6 +3971,10 @@
     }
     /* 投石岛（11）：E 换挂点（近/中/远），F 发射。 */
     if (TREB && phase === 'playing' && !paused) {
+      if (BUOY) {
+        if (event.code === 'KeyE' || event.code === 'Space') { buoyDown(); event.preventDefault(); return; }
+        return;
+      }
       if (event.code === 'KeyE') { trebCycle(); return; }
       if (event.code === 'KeyF') { trebFire(); return; }
     }
@@ -3895,6 +3983,7 @@
     if (phase !== 'playing' && canRestart()) advance();
   });
   window.addEventListener('keyup', function (event) {
+    if (BUOY && (event.code === 'Space' || event.code === 'KeyE')) buoyUp();
     if (JUMP && (event.code === 'Space' || event.code === 'KeyE')) jumpUp();
     if (KEYMAP[event.code]) keys[KEYMAP[event.code]] = false;
   });
@@ -4179,6 +4268,9 @@
         jumpApply();
         raceStep(dt);
         raceApply();
+      } else if (BUOY) {
+        /* 浮力岛（01）：按住加盐、松开回淡，盐水密度一变，九只球的悬浮高度跟着变。 */
+        buoyStep(dt);
       } else if (TREB) {
         /* 投石岛（11）：臂回落、弹丸走抛物线、落地判命中，灯按命中亮。 */
         trebStep(dt);
