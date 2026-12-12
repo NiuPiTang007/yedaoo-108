@@ -1190,7 +1190,7 @@
           });
         }
         trebMach.push({
-          cfg: mm, pivot: pivot, stone: stone, fly: fly, tgt: ring, ring: ring, flash: flash,
+          cfg: mm, pivot: pivot, arm: arm, stone: stone, fly: fly, tgt: ring, ring: ring, flash: flash,
           sel: 0, lit: false, swing: 0, flashT: 0
         });
       });
@@ -1298,10 +1298,17 @@
     if (disc < 0) return null;
     return v * c * ((v * s + Math.sqrt(disc)) / g);
   }
+  function trebArmD(L) {
+    var L0 = TREB.armL0 || 1.2, Dm = TREB.armDmax || 9.0;
+    return Dm * 2 * L * L0 / (L * L + L0 * L0);
+  }
   function trebShotDist(t) {
     if (TREB.mode === 'angle') {
       var xx = trebX(TREB.angles[t.sel], t.cfg.h);
       return xx == null ? 0 : xx;
+    }
+    if (TREB.mode === 'arm') {
+      return trebArmD(TREB.arms[t.sel]) - TREB.launchBack;
     }
     return TREB.base + t.cfg.m * TREB.tiers[t.sel];
   }
@@ -1311,13 +1318,17 @@
     var t = trebNear();
     if (!t) { trebToast('走到投石机边再按 E'); return; }
     if (t.lit) { trebToast('这台已经打中了'); return; }
-    var nbt = TREB.mode === 'angle' ? TREB.angles.length : TREB.tiers.length;
+    var nbt = TREB.mode === 'angle' ? TREB.angles.length : (TREB.mode === 'arm' ? TREB.arms.length : TREB.tiers.length);
     t.sel = (t.sel + 1) % nbt;
     blip(420 + t.sel * 60, 0.07, 'square', 0.04, 460 + t.sel * 60);
     if (TREB.mode === 'angle') {
       var aa = TREB.angles[t.sel];
       var dd = trebX(aa, t.cfg.h);
       trebToast('出手角 ' + aa + '° · 落点 ' + (dd == null ? '够不到这只筐' : dd.toFixed(1) + ' m'));
+    } else if (TREB.mode === 'arm') {
+      var LL = TREB.arms[t.sel];
+      trebToast('力臂 ' + LL.toFixed(2) + ' m · 预计 ' + (trebShotDist(t) + TREB.launchBack).toFixed(1) + ' m');
+      if (t.arm) t.arm.scale.z = 0.62 + LL * 0.16;
     } else {
       var nm = ['近', '中', '远'][t.sel];
       trebToast('挂点拨到「' + nm + '」· 预计 ' + trebShotDist(t).toFixed(1) + ' m');
@@ -1460,7 +1471,7 @@
     });
   };
   window.__trebSel = function (id, tier) {
-    var nS = (TREB.mode === 'angle' ? TREB.angles : TREB.tiers).length;
+    var nS = (TREB.mode === 'angle' ? TREB.angles : (TREB.mode === 'arm' ? TREB.arms : TREB.tiers)).length;
     trebMach.forEach(function (t) { if (t.cfg.id === id) t.sel = Math.max(0, Math.min(nS - 1, tier | 0)); });
     return trebMach.length;
   };
@@ -1489,6 +1500,11 @@
         TREB.angles.forEach(function (a, i) {
           var xx = trebX(a, t.cfg.h);
           var e = xx == null ? 1e9 : Math.abs(xx - t.cfg.dist);
+          if (e < bd) { bd = e; best = i; }
+        });
+      } else if (TREB.mode === 'arm') {
+        TREB.arms.forEach(function (L, i) {
+          var e = Math.abs(trebArmD(L) - TREB.launchBack - t.cfg.dist);
           if (e < bd) { bd = e; best = i; }
         });
       } else {
@@ -3210,6 +3226,11 @@
         return { v: ta == null ? '--' : String(ta), u: '°' };
       }
       case 'shots': return { v: String(trebShots), u: '发' };
+      /* 02-B-2（16）：手上这台机器的力臂长度 */
+      case 'arm': {
+        var tl = (TREB && TREB.mode === 'arm' && trebCur) ? TREB.arms[trebCur.sel] : null;
+        return { v: tl == null ? '--' : tl.toFixed(2), u: 'm' };
+      }
       case 'slope': return { v: currentSlope().toFixed(0), u: '°' };
       case 'tide': return { v: Math.max(0, WATER_V - WATER_Y).toFixed(2), u: 'm' };
       case 'pace': return { v: tidePace().toFixed(2), u: '×' };
@@ -3512,12 +3533,16 @@
       var tc5 = trebNear();
       var tlook = tc5 || trebLook();
       var onTarget = tc5 && Math.abs(trebShotDist(tc5) - tc5.cfg.dist) <= TREB.hitR + 1e-6;
+      var armK = TREB.mode === 'arm';
+      var angK = TREB.mode === 'angle';
+      var knob = armK ? '力臂' : (angK ? '出手角' : '挂点');
+      var eKey = armK ? 'E 换力臂' : (angK ? 'E 调出手角' : 'E 换挂点');
       setHint(!tc5
-        ? (tlook ? (TOUCH ? '走近这一台再换档' : '走近这一台 · E 换挂点 · F 发射')
-                 : (TOUCH ? '走到一台投石机旁' : '走到投石机旁 · E 换挂点 · F 发射'))
+        ? (tlook ? (TOUCH ? '走近这一台再换档' : '走近这一台 · ' + eKey + ' · F 发射')
+                 : (TOUCH ? '走到一台投石机旁' : '走到投石机旁 · ' + eKey + ' · F 发射'))
         : (onTarget
           ? (TOUCH ? '对上了！点「发射」' : '对上了！按 F 发射')
-          : (TOUCH ? '点「挂点」换档 · 让射程对上靶距' : 'E 调出手角 · F 投出去')));
+          : (TOUCH ? '点「' + knob + '」换档 · 让射程对上靶距' : eKey + ' · F 投出去')));
     }
     var b = bandState();
     if (b) {

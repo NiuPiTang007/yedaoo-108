@@ -514,5 +514,40 @@ window.ISLAND_INDEX = [
     "file": "src/islands/15.js",
     "hideWalk": true,
     "like": "像真正的投篮：平着送进去，还是砸下来"
+  },
+  {
+    "id": "16",
+    "n": 16,
+    "name": "换力臂",
+    "line": "同样的配重，力臂不是越长越好。",
+    "timeout": 90,
+    "rule": "配重不变、只有力臂能动——短了力矩小，长了转得慢，中间有个最佳长度。",
+    "goal": "同样的配重，<b>力臂不是越长越好</b>——短一半和长一倍，射程居然一样。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "筐",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "arm",
+        "label": "力臂",
+        "unit": "m",
+        "min": 0,
+        "max": 4
+      },
+      {
+        "key": "shots",
+        "label": "已投",
+        "unit": "发",
+        "min": 0,
+        "max": 30
+      }
+    ],
+    "file": "src/islands/16.js",
+    "hideWalk": true,
+    "like": "像真的投石机：换个挂点，石头就飞不到原来那么远"
   }
 ];
