@@ -819,10 +819,22 @@
       ring.scale.set(0.74, 0.07, 0.74);
       ring.position.set(mm.target.x, y0 + 1.24, mm.target.z);
       scene.add(ring);
+      /* 灯座（D-158 补）：灭灯档 0.26 在远景里读不出"这里有一盏灯"，
+       * 给柱顶一个固定的石台把灯托起来 —— 灯亮不亮，"这里有个灯位"始终成立。 */
+      var base2 = new THREE.Mesh(box, new THREE.MeshLambertMaterial({ color: '#5c5546' }));
+      base2.scale.set(0.54, 0.22, 0.54);
+      base2.position.set(mm.target.x, y0 + 1.35, mm.target.z);
+      scene.add(base2);
+      /* 命中闪光：一发打中，柱顶炸开 0.6 s 的暖光，再慢慢收回去。 */
+      var flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: '#ffd98a',
+        transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      flash.scale.set(1.6, 1.6, 1);
+      flash.position.set(mm.target.x, y0 + 1.62, mm.target.z);
+      scene.add(flash);
 
       trebMach.push({
-        cfg: mm, pivot: pivot, stone: stone, fly: fly, tgt: tgt, ring: ring,
-        sel: 0, lit: false, swing: 0
+        cfg: mm, pivot: pivot, stone: stone, fly: fly, tgt: tgt, ring: ring, flash: flash,
+        sel: 0, lit: false, swing: 0, flashT: 0
       });
     });
   }
@@ -877,6 +889,15 @@
     if (!TREB) return;
     trebCur = trebNear();
     trebMach.forEach(function (t) {
+      if (t.flash && t.flashT > 0) {
+        t.flashT = Math.max(0, t.flashT - dt);
+        var k2 = t.flashT / 0.60;
+        t.flash.material.opacity = k2 * 0.95;
+        var sc2 = 1.6 + (1 - k2) * 1.8;
+        t.flash.scale.set(sc2, sc2, 1);
+      } else if (t.flash) {
+        t.flash.material.opacity = 0;
+      }
       if (t.swing > 0) {
         t.swing = Math.min(1, t.swing + dt / 0.16);
         t.pivot.rotation.x = -0.58 + t.swing * 1.05;   /* 发射：兜上扬、配重砸下（-0.58 → +0.47） */
@@ -898,6 +919,7 @@
     F.t.stone.visible = true;
     if (err <= TREB.hitR) {
       F.t.lit = true;
+      F.t.flashT = 0.60;
       sfx('lantern');
       blip(1174, 0.16, 'sine', 0.06, 1568);
       trebToast('正中靶柱 · ' + F.t.cfg.dist.toFixed(1) + ' m');
@@ -918,6 +940,11 @@
       trebMach.forEach(function (t) { if (t.cfg.id === lp.id) m = t; });
       var lit = !!(m && m.lit);
       lampVisual(lp, lit);
+      /* 本岛灭灯档单独抬到 0.34（全局 0.26 是给 10 关那种近景定的）：
+       * 这一关灯在九根靶柱顶上、离镜头 15 m 开外，0.26 读不出"这里有盏灯"。 */
+      if (!lit && lp.glass && lp.glass.material && lp.glass.material.color) {
+        lp.glass.material.color.setRGB(0.34, 0.32, 0.29);
+      }
       if (lit) litN++;
     });
     score = litN;
