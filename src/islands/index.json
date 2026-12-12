@@ -814,6 +814,48 @@
       "file": "src/islands/23.js",
       "hideWalk": true,
       "like": "像老渡口配载：货压多了船沉，压少了靠不了岸"
+    },
+    {
+      "id": "24",
+      "n": 24,
+      "name": "筏上配载",
+      "line": "压得平不平，看的是重量乘距离，不是光看重量。",
+      "timeout": 120,
+      "rule": "左边货位固定放一只货，右边货位更远。按 E 换右货，把倾差压回零。",
+      "goal": "<b>右边那只必须比左边轻</b>——远一点，就得轻一点。",
+      "readouts": [
+        {
+          "key": "lamp",
+          "label": "灯",
+          "unit": "",
+          "min": 0,
+          "max": 9
+        },
+        {
+          "key": "tilt",
+          "label": "倾差",
+          "unit": "",
+          "min": -2,
+          "max": 2
+        },
+        {
+          "key": "wtL",
+          "label": "左货",
+          "unit": "t",
+          "min": 0,
+          "max": 3.5
+        },
+        {
+          "key": "cargo",
+          "label": "右货",
+          "unit": "号",
+          "min": 0,
+          "max": 9
+        }
+      ],
+      "file": "src/islands/24.js",
+      "hideWalk": true,
+      "like": "像装船配平：一边重了就翻"
     }
   ]
 }

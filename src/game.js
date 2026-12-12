@@ -945,19 +945,42 @@
       var crate = new THREE.Mesh(crateG, new THREE.MeshLambertMaterial({ color: '#b0855a' }));
       crate.position.set(b.x, 0.22, b.z);
       scene.add(crate);
+      if (RAFT.mode === 'balance') {
+        /* 左边那只货是固定的，放在左货位；右边由玩家换 */
+        crate.position.set(b.x - b.dL, 0.24, b.z);
+        var crate2 = new THREE.Mesh(crateG, new THREE.MeshLambertMaterial({ color: '#9cc0cc' }));
+        crate2.position.set(b.x + b.dR, 0.24, b.z);
+        scene.add(crate2);
+        raftItems.push({ cfg: b, deck: deck, crate: crate, crate2: crate2, idx: 0, lit: false });
+        return;
+      }
       raftItems.push({ cfg: b, deck: deck, crate: crate, idx: 0, lit: false });
     });
   }
-  function raftDraft(r) {
-    return RAFT.weights[r.idx] * RAFT.k;
+  /* draft 模式：吃水 = 载重 × k；balance 模式：倾差 = (右重×右距 − 左重×左距) × k，
+   * 左货固定，玩家只能换右货 —— 要把倾差压回 0。 */
+  function raftVal(cfg, idx) {
+    if (RAFT.mode === 'balance') {
+      return (RAFT.weights[idx] * cfg.dR - cfg.wL * cfg.dL) * RAFT.k;
+    }
+    return RAFT.weights[idx] * RAFT.k;
+  }
+  function raftGoing(r) {
+    var v = raftVal(r.cfg, r.idx);
+    return RAFT.mode === 'balance' ? v : v - r.cfg.target;
   }
   function raftStep(dt) {
     if (!RAFT) return;
     raftItems.forEach(function (r) {
-      var d = raftDraft(r);
-      r.deck.position.y = -0.02 - d * 0.42;
-      r.crate.position.y = 0.22 - d * 0.42;
-      var ok = Math.abs(d - r.cfg.target) <= RAFT.hit;
+      var v = raftGoing(r);
+      if (RAFT.mode === 'balance') {
+        r.deck.rotation.z = Math.max(-0.30, Math.min(0.30, v * 0.55));
+        r.crate.position.set(r.cfg.x + r.cfg.dR, 0.24, r.cfg.z);
+      } else {
+        r.deck.position.y = -0.02 - (v + r.cfg.target) * 0.42;
+        r.crate.position.y = 0.22 - (v + r.cfg.target) * 0.42;
+      }
+      var ok = Math.abs(v) <= RAFT.hit;
       if (ok && !r.lit) {
         r.lit = true; raftLit++; score = raftLit;
         r.deck.material.color.set('#c8b06a');
@@ -976,11 +999,13 @@
     var r = null; raftItems.forEach(function (x) { if (x.cfg.id === id) r = x; });
     if (!r) return null;
     r.idx = idx; r.lit = false;
-    var d = raftDraft(r);
-    var ok = Math.abs(d - r.cfg.target) <= RAFT.hit;
+    var g = raftGoing({ cfg: r.cfg, idx: idx, lit: false });
+    var d = RAFT.mode === 'balance' ? raftVal(r.cfg, idx) : raftVal(r.cfg, idx);
+    var ok = Math.abs(g) <= RAFT.hit;
     if (ok && !r.lit) { r.lit = true; raftLit++; score = raftLit; }
     else if (!ok && r.lit) { r.lit = false; raftLit = Math.max(0, raftLit - 1); score = raftLit; }
-    return { id: id, idx: idx, draft: +d.toFixed(2), target: r.cfg.target, ok: ok, lit: raftLit };
+    return { id: id, idx: idx, val: +d.toFixed(2),
+             target: RAFT.mode === 'balance' ? 0 : r.cfg.target, ok: ok, lit: raftLit };
   };
   window.__raftSolve = function () {
     var n = 0;
@@ -988,8 +1013,8 @@
       /* 找那只让吃水命中 target 的货 */
       var best = -1, bd = 1e9;
       for (var i = 0; i < RAFT.weights.length; i++) {
-        var d = Math.abs(RAFT.weights[i] * RAFT.k - r.cfg.target);
-        if (d < bd) { bd = d; best = i; }
+        var g = raftGoing({ cfg: r.cfg, idx: i, lit: false });
+        if (Math.abs(g) < bd) { bd = Math.abs(g); best = i; }
       }
       var res = window.__raftPick(r.cfg.id, best);
       if (res && res.ok) n++;
