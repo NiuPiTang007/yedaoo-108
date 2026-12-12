@@ -693,5 +693,40 @@ window.ISLAND_INDEX = [
     "file": "src/islands/20.js",
     "hideWalk": true,
     "like": "像打捞沉船：浮筒不多不少，船才浮得起来"
+  },
+  {
+    "id": "21",
+    "n": 21,
+    "name": "双筒起吊",
+    "line": "一只不够，两只一起抬——浮力是加起来的。",
+    "timeout": 115,
+    "rule": "沉物比单只浮筒的封顶浮力还重。Q 换浮筒，按住打气，两只都充起来才吊得动。",
+    "goal": "两只筒的浮力<b>加起来</b>才算数——一只灌满也吊不动最重的那几只。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "灯",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "airA",
+        "label": "浮筒A",
+        "unit": "%",
+        "min": 0,
+        "max": 100
+      },
+      {
+        "key": "airB",
+        "label": "浮筒B",
+        "unit": "%",
+        "min": 0,
+        "max": 100
+      }
+    ],
+    "file": "src/islands/21.js",
+    "hideWalk": true,
+    "like": "像双吊钩抬沉船：一边松一边紧，船就歪"
   }
 ];

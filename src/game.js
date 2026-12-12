@@ -825,7 +825,9 @@
     return best;
   }
   function hoistY(cfg) {
-    var f = (cfg.air || 0) * HOIST.fmax;
+    /* 双筒组（01-B-2）：两只浮筒各 4.0 t 浮力，吊的是两只合起来的力 */
+    var f = HOIST.dual ? ((cfg.airA || 0) + (cfg.airB || 0)) * HOIST.fmax
+                       : (cfg.air || 0) * HOIST.fmax;
     var lift = (f - cfg.w) * HOIST.k;
     return -1.05 + Math.max(0, Math.min(HOIST.travel, lift));
   }
@@ -840,6 +842,16 @@
       var ball = new THREE.Mesh(ballG, new THREE.MeshLambertMaterial({ color: '#c8b06a' }));
       ball.position.set(b.x, -0.55, b.z);
       scene.add(ball);
+      if (HOIST.dual) {
+        var ball2 = new THREE.Mesh(ballG, new THREE.MeshLambertMaterial({ color: '#9cc0cc' }));
+        ball2.position.set(b.x + 0.30, -0.55, b.z + 0.18);
+        scene.add(ball2);
+        ball.position.x = b.x - 0.24;
+        ball.position.z = b.z + 0.18;
+        hoistItems.push({ cfg: b, block: block, ball: ball, ball2: ball2, line: line,
+                          airA: 0, airB: 0, lit: false });
+        return;
+      }
       var line = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.04),
         new THREE.MeshLambertMaterial({ color: '#2f3a3e' }));
       line.position.set(b.x, -0.80, b.z);
@@ -850,13 +862,23 @@
   function hoistStep(dt) {
     if (!HOIST) return;
     var t = hoistHold || hoistNear();
-    if (t && !t.lit) t.air = Math.min(1, t.air + dt / HOIST.fillTime);
+    if (t && !t.lit) {
+      if (HOIST.dual) {
+        if (hoistSel === 'B') t.airB = Math.min(1, (t.airB || 0) + dt / HOIST.fillTime);
+        else t.airA = Math.min(1, (t.airA || 0) + dt / HOIST.fillTime);
+      } else t.air = Math.min(1, t.air + dt / HOIST.fillTime);
+    }
     hoistItems.forEach(function (h) {
-      var y = hoistY({ air: h.air, w: h.cfg.w });
+      var y = hoistY({ air: h.air, airA: h.airA, airB: h.airB, w: h.cfg.w });
       h.block.position.y = y;
-      h.ball.position.y = y + 0.52 + h.air * 0.18;
-      h.line.position.y = y + 0.26 + h.air * 0.09;
-      h.line.scale.y = 0.5 + h.air * 0.3;
+      h.ball.position.y = y + 0.52 + (h.air || 0) * 0.18;
+      h.line.position.y = y + 0.26 + (h.air || 0) * 0.09;
+      h.line.scale.y = 0.5 + (h.air || 0) * 0.3;
+      if (h.ball2) {
+        h.ball2.position.y = y + 0.52 + (h.airB || 0) * 0.18;
+        h.ball2.material.color.set(h.airB > 0.02 ? '#cfe8f0' : '#9cc0cc');
+        h.ball.material.color.set(h.airA > 0.02 ? '#e0c07a' : '#c8b06a');
+      }
       var ok = Math.abs(y - HOIST.midY) <= HOIST.hitY;
       if (ok && !h.lit) {
         h.lit = true; hoistLit++; score = hoistLit;
@@ -866,16 +888,23 @@
       }
     });
   }
+  var hoistSel = 'A';
+  function hoistCycle() { hoistSel = hoistSel === 'A' ? 'B' : 'A'; }
   function hoistDown() { hoistHold = hoistNear(); }
   function hoistUp() { hoistHold = null; }
-  window.__hoistSet = function (id, air) {
+  window.__hoistSel = function () { return hoistSel; };
+  window.__hoistSet = function (id, air, airB) {
     var h = null; hoistItems.forEach(function (x) { if (x.cfg.id === id) h = x; });
     if (!h) return null;
-    h.air = Math.max(0, Math.min(1, air));
-    var y = hoistY({ air: h.air, w: h.cfg.w });
+    if (HOIST.dual) {
+      h.airA = Math.max(0, Math.min(1, air));
+      h.airB = Math.max(0, Math.min(1, airB === undefined ? air : airB));
+    } else h.air = Math.max(0, Math.min(1, air));
+    var y = hoistY({ air: h.air, airA: h.airA, airB: h.airB, w: h.cfg.w });
     var ok = Math.abs(y - HOIST.midY) <= HOIST.hitY;
     if (ok && !h.lit) { h.lit = true; hoistLit++; score = hoistLit; }
-    return { id: id, air: +h.air.toFixed(3), y: +y.toFixed(2), ok: ok, lit: hoistLit };
+    return { id: id, air: +(HOIST.dual ? (h.airA + h.airB) : h.air).toFixed(3),
+             y: +y.toFixed(2), ok: ok, lit: hoistLit };
   };
   window.__hoistSolve = function () {
     var n = 0;
@@ -883,7 +912,7 @@
       var b = HOIST.items[i];
       /* 反解：让 y = midY 的那一档气量 */
       var air = (HOIST.midY + 1.05) / HOIST.k / HOIST.fmax + b.w / HOIST.fmax;
-      var r = window.__hoistSet(b.id, air);
+      var r = HOIST.dual ? window.__hoistSet(b.id, air / 2, air / 2) : window.__hoistSet(b.id, air);
       if (r && r.ok) n++;
     }
     return { lit: n, total: HOIST.items.length };
@@ -3462,7 +3491,10 @@
       }
       case 'shots': return { v: String(trebShots), u: '发' };
       /* 01-B-1（20）：手上这只浮筒的气量与沉物重量 */
-      case 'air': { var h1 = hoistNear() || hoistHold; return { v: h1 ? (h1.air * 100).toFixed(0) : '--', u: '%' }; }
+      case 'air': { var h1 = hoistNear() || hoistHold; return { v: h1 ? ((HOIST.dual ? (h1.airA + h1.airB) : h1.air) * 100).toFixed(0) : '--', u: '%' }; }
+      /* 01-B-2（21）：两只浮筒各一格，Q 切换 */
+      case 'airA': { var h3 = hoistNear() || hoistHold; return { v: h3 ? ((h3.airA || 0) * 100).toFixed(0) : '--', u: '%' }; }
+      case 'airB': { var h4 = hoistNear() || hoistHold; return { v: h4 ? ((h4.airB || 0) * 100).toFixed(0) : '--', u: '%' }; }
       case 'wt': { var h2 = hoistNear(); return { v: h2 ? h2.cfg.w.toFixed(1) : '--', u: 't' }; }
       /* 01-A-2（19）：手上这只箱子的体积与载重 */
       case 'boxv': { var c1 = cargoNear(); return { v: c1 ? cargoVol(c1).toFixed(2) : '--', u: 'm³' }; }
@@ -4128,20 +4160,26 @@
     if (JUMP && phase === 'playing' && !paused) {
       if (event.code === 'Space' || event.code === 'KeyE') { jumpDown(); event.preventDefault(); return; }
     }
+    /* 浮力三岛（18/19/20/21）：这几座岛没有投石机，必须排在 TREB 之前，
+     * 否则会被"没有投石机就整个跳过"的条件一起吃掉——键盘就全哑了。 */
+    if (BUOY && phase === 'playing' && !paused) {
+      if (event.code === 'KeyE' || event.code === 'Space') { buoyDown(); event.preventDefault(); return; }
+      return;
+    }
+    if (HOIST && phase === 'playing' && !paused) {
+      /* 双筒组：E 换浮筒、空格打气；单筒组：空格或 E 都直接打气 */
+      if (HOIST.dual && (event.code === 'KeyE' || (event.key || '').toLowerCase() === 'e')) { hoistCycle(); return; }
+      if (event.code === 'Space' || (!HOIST.dual && event.code === 'KeyE')) {
+        hoistDown(); event.preventDefault(); return;
+      }
+      return;
+    }
+    if (CARGO && phase === 'playing' && !paused) {
+      if (event.code === 'KeyE') { cargoCycle(); return; }
+      return;
+    }
     /* 投石岛（11）：E 换挂点（近/中/远），F 发射。 */
     if (TREB && phase === 'playing' && !paused) {
-      if (BUOY) {
-        if (event.code === 'KeyE' || event.code === 'Space') { buoyDown(); event.preventDefault(); return; }
-        return;
-      }
-      if (HOIST) {
-        if (event.code === 'KeyE' || event.code === 'Space') { hoistDown(); event.preventDefault(); return; }
-        return;
-      }
-      if (CARGO) {
-        if (event.code === 'KeyE') { cargoCycle(); return; }
-        return;
-      }
       if (event.code === 'KeyE') { trebCycle(); return; }
       if (event.code === 'KeyF') { trebFire(); return; }
     }
@@ -4151,7 +4189,7 @@
   });
   window.addEventListener('keyup', function (event) {
     if (BUOY && (event.code === 'Space' || event.code === 'KeyE')) buoyUp();
-    if (HOIST && (event.code === 'Space' || event.code === 'KeyE')) hoistUp();
+    if (HOIST && (event.code === 'Space' || (!HOIST.dual && event.code === 'KeyE'))) hoistUp();
     if (JUMP && (event.code === 'Space' || event.code === 'KeyE')) jumpUp();
     if (KEYMAP[event.code]) keys[KEYMAP[event.code]] = false;
   });
