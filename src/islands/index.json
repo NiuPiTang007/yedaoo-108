@@ -84,6 +84,45 @@
    "file": "src/islands/11.js",
    "hideWalk": true,
    "like": "像《Besiege》"
+  },
+  {
+   "id": "12",
+   "n": 12,
+   "name": "一块一块跳过去",
+   "line": "力道只有一格，跳远了和跳近了，都是落水。",
+   "timeout": 100,
+   "rule": "按住空格蓄力，松手起跳——让「跳距」对上「到下一块」的距离。",
+   "goal": "九块潮间石，一块比一块远——<b>力度只差一点</b>，就落进水里。跳过的石头，环会亮。",
+   "readouts": [
+    {
+     "key": "lamp",
+     "label": "石",
+     "unit": "",
+     "min": 0,
+     "max": 9
+    },
+    {
+     "key": "hop",
+     "label": "跳距",
+     "unit": "m",
+     "min": 0,
+     "max": 5
+    },
+    {
+     "key": "gap",
+     "label": "到下一块",
+     "unit": "m",
+     "min": 0,
+     "max": 5
+    }
+   ],
+   "band": {
+    "key": "jump",
+    "label": "下一块"
+   },
+   "file": "src/islands/12.js",
+   "hideWalk": true,
+   "like": "像《超级马里奥》"
   }
  ]
 }

@@ -474,7 +474,7 @@
       lp.glass.visible = true;
       if (lp.glass.material && lp.glass.material.color) {
         if (lit) lp.glass.material.color.setScalar(1);
-        else lp.glass.material.color.setRGB(0.26, 0.25, 0.23);
+        else lp.glass.material.color.setRGB(0.10, 0.095, 0.09);
       }
     }
     if (lp.glow) lp.glow.visible = lit;
@@ -557,6 +557,16 @@
     /* 建 mesh 那一帧 ISLAND_LAMPS 还没装配（它在 697 才声明），这一句必须挡住，
      * 否则 heatStep 在初始化阶段就把整个 IIFE 打断，连 __tick 都挂不上。 */
     if (!ISLAND_LAMPS || !ISLAND_LAMPS.length) return;
+    /* 灯原来是按"高桩"定位的，缩到 0.55 再落到石面上，才读作"石头上的小灯龛"，
+     * 不是一串悬在半空的灯笼。灯在这关只作标记，进度由金环承担。 */
+    if (!JUMP._scaled && ISLAND_LAMPS[0] && ISLAND_LAMPS[0].node) {
+      JUMP._scaled = true;
+      ISLAND_LAMPS.forEach(function (lp) {
+        if (!lp.node) return;
+        lp.node.scale.setScalar(0.55);
+        lp.node.position.y = JUMP.topY + 0.04;
+      });
+    }
     var litN = 0;
     ISLAND_LAMPS.forEach(function (lp) {
       var g = null;
@@ -754,6 +764,232 @@
   var trebMsg = '', trebMsgT = 0, trebShots = 0;
 
   function trebToast(t) { trebMsg = t; trebMsgT = 2.4; }
+
+  /* ── 12 跳石子系统（D-161）──
+   * 与 11 关的分工：11 关是离散选档（近/中/远），这一关是连续蓄力（按住多久）。
+   * 只让一个量变 —— 起跳速度 v；45° 固定，落点 d = v²/g。
+   * 玩家做的事：站在一块石头上，按住蓄力，让「跳距」对上「到下一块」的距离，松手。 */
+  var JUMP = (ISLAND && ISLAND.jump) || null;
+  var JUMP_TOP = (JUMP && JUMP.topY) || 1.0;
+  var jumpStones = [], jumpIdx = 0, jumpFly = null;
+  var jumpChargeT = 0, jumpCharging = false, jumpMsg = '', jumpMsgT = 0;
+  var jumpLit = [], jumpMisses = 0;
+
+  function jumpToast(t) { jumpMsg = t; jumpMsgT = 2.4; }
+
+  /* 当前蓄力换算出来的跳距（m） */
+  function jumpDist() {
+    if (!JUMP) return 0;
+    var k = Math.min(1, jumpChargeT / JUMP.chargeTime);
+    var v = JUMP.vMin + (JUMP.vMax - JUMP.vMin) * k;
+    return v * v / JUMP.g;
+  }
+  function jumpNext() {
+    if (!JUMP) return null;
+    return jumpStones[jumpIdx + 1] || null;
+  }
+  function jumpGap() {
+    var nx = jumpNext();
+    if (!nx) return 0;
+    return Math.abs(nx.cfg.z - jumpStones[jumpIdx].cfg.z);
+  }
+
+  function jumpBuild() {
+    if (!JUMP) return;
+    var box = new THREE.BoxGeometry(1, 1, 1);
+    var mSeat = new THREE.MeshLambertMaterial({ color: '#5c5546' });
+    JUMP.stones.forEach(function (s) {
+      /* 石头本体走 zone；这里只补"灯座 + 金环"，让每块石头都读得出是个灯位 */
+      /* 石头本体走 zone，zone 是 1.2 的深灰方块，夜里和水一个色 ——
+       * 截图里只剩一串悬空的灯笼，九块石头根本读不出来。这里给每块石头
+       * 铺一层亮石板（受光 Lambert，顶面被岸边火光照亮），石头才立得住。 */
+      var slab = new THREE.Mesh(box, new THREE.MeshLambertMaterial({ color: '#8a7a5e' }));
+      slab.scale.set(1.18, 0.12, 1.18);
+      slab.position.set(s.x, JUMP.topY + 0.02, s.z);
+      scene.add(slab);
+      var seat = new THREE.Mesh(box, mSeat);
+      seat.scale.set(0.62, 0.24, 0.62);
+      seat.position.set(s.x, JUMP.topY + 0.12, s.z);
+      scene.add(seat);
+      /* D-161 进度就写在这圈金环上：跳过的石头整圈亮成暖金（Basic 直出，
+       * 火光和环境都染不动它），没跳的是暗铁圈。灯在这关被火光压成一片，
+       * 亮没亮看不出来 —— 环是"这块已经过了"唯一不会看错的证据。 */
+      var ring = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: '#4a4336' }));
+      ring.scale.set(1.42, 0.04, 1.42);
+      ring.position.set(s.x, JUMP.topY + 0.10, s.z);
+      scene.add(ring);
+      jumpStones.push({ cfg: s, seat: seat, ring: ring, lit: false });
+    });
+    jumpLit = jumpStones.map(function () { return false; });
+  }
+
+  /* 按下：开始蓄力（松开才起跳 —— 蓄力过程本身就是"读那一格"的时间） */
+  function jumpDown() {
+    if (!JUMP) return;
+    if (jumpFly) { jumpToast('还在空中'); return; }
+    if (jumpIdx >= jumpStones.length - 1) { jumpToast('九块都跳完了'); return; }
+    jumpCharging = true;
+    jumpChargeT = 0;
+    blip(300, 0.05, 'sine', 0.03, 360);
+  }
+
+  function jumpUp() {
+    if (!JUMP || !jumpCharging) return;
+    jumpCharging = false;
+    if (jumpChargeT < 0.08) { jumpToast('按住蓄力，松手起跳'); return; }
+    var d = jumpDist();
+    var from = jumpStones[jumpIdx];
+    var z1 = from.cfg.z - d;                 /* 朝 -z 跳 */
+    var nx = jumpNext();
+    var err = nx ? (z1 - nx.cfg.z) : 0;
+    var ok = nx && Math.abs(err) <= JUMP.hitR;
+    var v = Math.sqrt(d * JUMP.g);
+    var T = 2 * v * Math.SQRT1_2 / JUMP.g;
+    jumpFly = {
+      tt: 0, T: Math.max(0.35, T),
+      x0: from.cfg.x, z0: from.cfg.z, x1: from.cfg.x, z1: z1,
+      h: 1.15, ok: ok, err: err, d: d, idx: jumpIdx
+    };
+    sfx('gate');
+  }
+
+  function jumpStep(dt) {
+    if (!JUMP) return;
+    if (jumpMsgT > 0) jumpMsgT = Math.max(0, jumpMsgT - dt);
+    if (jumpCharging) {
+      jumpChargeT = Math.min(JUMP.chargeTime, jumpChargeT + dt);
+      /* 蓄满时给一次"到头了"的提示音，别让人一直按着 */
+      if (jumpChargeT >= JUMP.chargeTime && !JUMP._full) {
+        JUMP._full = true; blip(880, 0.06, 'square', 0.03, 980);
+      }
+    } else if (JUMP._full && !jumpFly) {
+      JUMP._full = false;
+    }
+    if (!jumpFly) return;
+    var F = jumpFly;
+    F.tt += dt;
+    if (F.tt < F.T) return;
+    /* 落地 */
+    jumpFly = null;
+    if (F.ok) {
+      jumpIdx = F.idx + 1;
+      jumpLit[jumpIdx] = true;
+      jumpStones[jumpIdx].lit = true;
+      hero.x = jumpStones[jumpIdx].cfg.x;
+      hero.z = jumpStones[jumpIdx].cfg.z;
+      hero.y = JUMP_TOP;
+      sfx('lantern');
+      blip(1174, 0.16, 'sine', 0.06, 1568);
+      jumpToast('落在石上 · ' + F.d.toFixed(1) + ' m');
+    } else {
+      jumpMisses++;
+      blip(180, 0.14, 'square', 0.05, 120);
+      jumpToast((F.err > 0 ? '跳远了 ' : '跳近了 ') + Math.abs(F.err).toFixed(1) + ' m —— 力度再调一点');
+      hero.x = jumpStones[F.idx].cfg.x;
+      hero.z = jumpStones[F.idx].cfg.z;
+      hero.y = JUMP_TOP;
+    }
+    jumpChargeT = 0;
+    post({ type: 'state', phase: phase, score: score });
+  }
+
+  function jumpDimLamp(lp, lit) {
+    if (!lp || !lp.node) return;
+    if (!lp._ms) {
+      lp._ms = [];
+      lp.node.traverse(function (o) {
+        /* 灯的灯芯是 MeshBasicMaterial 白面（不是 glass），一开始被这里排除，
+         * 所以灭灯时整座灯还在发白 —— 近景看就是"九盏全亮"。只跳过 glass，
+         * 别的（灯座、白芯、顶盖）都跟着 lit 一起乘。 */
+        if (o.isMesh && o.material && o !== lp.glass) {
+          var e = o.material.emissive ? o.material.emissive.clone() : null;
+          if (o.material.emissiveIntensity !== undefined && e) e.multiplyScalar(o.material.emissiveIntensity);
+          lp._ms.push({ m: o.material, c: o.material.color ? o.material.color.clone() : null, e: e });
+        }
+      });
+    }
+    /* 灯罩里那层暖橙是 emissive（自发光）：只压 color 的话它照样亮，
+     * 九盏灯在近景里全是"点着的"。emissive 必须跟着一起乘。 */
+    var k = lit ? 1 : 0.10;
+    lp._ms.forEach(function (q) {
+      if (q.c) q.m.color.copy(q.c).multiplyScalar(k);
+      if (q.m.emissive && q.e) {
+        q.m.emissive.copy(q.e).multiplyScalar(k);
+        if (q.m.emissiveIntensity !== undefined) q.m.emissiveIntensity = 1;
+      }
+    });
+  }
+
+  function jumpApply() {
+    if (!ISLAND_LAMPS || !ISLAND_LAMPS.length) return;
+    var litN = 0;
+    ISLAND_LAMPS.forEach(function (lp) {
+      var s = null;
+      jumpStones.forEach(function (q) { if (q.cfg.id === lp.id) s = q; });
+      var lit = !!(s && s.lit);
+      lampVisual(lp, lit);
+      /* D-161：这一关的火光就压在石头边，灯芯是 Lambert 面，被火直接照成橙色 ——
+       * lampVisual 只压了 glass（Basic 那一块），整只灯看上去永远是亮的。
+       * 所以灭灯时把整座灯的 Lambert 基色乘 0.26：被照也只是"一块暗木框"。 */
+      jumpDimLamp(lp, lit);
+      if (s && s.ring) s.ring.material.color.setHex(lit ? 0xffd08a : 0x4a4336);
+      if (lit) litN++;
+    });
+    score = litN;
+  }
+
+  jumpBuild();
+  window.__lamps = function () {
+    return ISLAND_LAMPS.map(function (l) {
+      var ms = [];
+      if (l.node) l.node.traverse(function (o) {
+        ms.push(o.type + (o.isMesh ? '/' + o.material.type + '|' + (o.material.color ? o.material.color.getHexString() : '-') : '|vis' + o.visible) + '|y' + (o.position.y || 0).toFixed(2));
+      });
+      return { id: l.id, hasNode: !!l.node, hasGlass: !!l.glass, ms: ms };
+    });
+  };
+  window.__jumpAll = function () {
+    return jumpStones.map(function (s) {
+      return { id: s.cfg.id, z: s.cfg.z, gap: s.cfg.gap, start: s.cfg.start,
+        lit: s.lit, idx: jumpIdx };
+    });
+  };
+  window.__jumpCharge = function (sec) {
+    if (!JUMP) return 0;
+    jumpChargeT = Math.max(0, Math.min(JUMP.chargeTime, sec));
+    return jumpDist();
+  };
+  window.__jumpGo = function () {
+    if (!JUMP) return null;
+    jumpCharging = true;
+    var d = jumpDist();
+    jumpUp();
+    return { dist: d, idx: jumpIdx, score: score };
+  };
+  /* 同步跳：不推飞行帧，直接判 —— 验收器一次跑完九块不用等动画 */
+  window.__jumpDo = function () {
+    if (!JUMP) return null;
+    var nx = jumpNext();
+    if (!nx) return { done: true, idx: jumpIdx, score: score };
+    var gap = jumpGap();
+    var v = Math.sqrt(gap * JUMP.g);
+    var k = (v - JUMP.vMin) / (JUMP.vMax - JUMP.vMin);
+    jumpChargeT = Math.max(0, Math.min(JUMP.chargeTime, k * JUMP.chargeTime));
+    var d = jumpDist();
+    var err = (jumpStones[jumpIdx].cfg.z - d) - nx.cfg.z;
+    var ok = Math.abs(err) <= JUMP.hitR;
+    if (ok) { jumpIdx++; jumpLit[jumpIdx] = true; jumpStones[jumpIdx].lit = true;
+      hero.x = nx.cfg.x; hero.z = nx.cfg.z; hero.y = JUMP_TOP; }
+    jumpApply();
+    jumpChargeT = 0;
+    return { idx: jumpIdx, d: +d.toFixed(2), gap: +gap.toFixed(2), err: +err.toFixed(2),
+      ok: ok, lit: jumpLit.filter(Boolean).length, score: score };
+  };
+  window.__jumpSolve = function () {
+    var n = 0;
+    while (jumpNext()) { var r = window.__jumpDo(); if (r && r.ok) n++; else break; }
+    return { jumps: n, idx: jumpIdx, score: score };
+  };
 
   function trebBuild() {
     if (!TREB) return;
@@ -2370,7 +2606,8 @@
     '04': '低处的灯先点',
     '05': '顶着风走，斜着迈',
     '10': TOUCH ? '斗边点「装」· 杆边点「倒」' : '斗边按 E 装三盆，杆边按 E 倒一盆',
-    '11': TOUCH ? '机器旁点「挂点」换档，再点「发射」' : '走到机器旁，E 换挂点，F 发射'
+    '11': TOUCH ? '机器旁点「挂点」换档，再点「发射」' : '走到机器旁，E 换挂点，F 发射',
+    '12': TOUCH ? '按住「跳」蓄力，松手起跳' : '按住空格蓄力，松手起跳'
   };
   /* R 换绳路只在有吊杆的岛出现（07）：别的岛没这个键，写死会让提示条说假话。 */
   var HINT_TAIL = TOUCH
@@ -2458,8 +2695,17 @@
       });
       return b;
     }
+    if (JUMP) {
+      /* 跳钮是"按住蓄力、松手起跳"，和另外两个岛的"点一下"不同 —— 单独绑 pointerup。 */
+      var jb = touchAct('跳', 92, 'rgba(255,201,120,.94)', function () { jumpDown(); });
+      jb.addEventListener('pointerup', function (e) { e.preventDefault(); jumpUp(); });
+      jb.addEventListener('pointercancel', function () { jumpUp(); });
+      jb.addEventListener('pointerleave', function () { jumpUp(); });
+      showTouchPad && showTouchPad();
+    } else {
     touchAct(TREB ? '挂点' : '装 / 倒', 86, 'rgba(255,201,120,.94)', function () { if (TREB) trebCycle(); else heatAdd(1); });
     touchAct(TREB ? '发 射' : '退回', 60, 'rgba(206,218,236,.88)', function () { if (TREB) trebFire(); else heatAdd(-1); });
+    }
     var showTouchPad = function () { if (touchPad) touchPad.style.display = 'flex'; };
     if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) showTouchPad();
     window.addEventListener('touchstart', showTouchPad, { once: true, passive: true });
@@ -2732,6 +2978,11 @@
       /* 配重档 + 靶距（D-160）：射程 = 2.0 + 配重 × 挂点比。
        * 玩家不需要背公式，只要看见「配重 2 / 靶距 4.0 / 射程 4.0」这三个数并排，
        * 两个 4.0 对上的那一刻规则就自明了。 */
+      case 'hop': { return { v: jumpDist().toFixed(1), u: 'm' }; }
+      case 'gap': {
+        var jn2 = jumpNext();
+        return { v: jn2 ? jumpGap().toFixed(1) : '—', u: 'm' };
+      }
       case 'mass': {
         var tm4 = trebLook();
         return { v: tm4 ? String(tm4.cfg.m) : '—', u: '档' };
@@ -2749,7 +3000,7 @@
      其余岛的时间线仍只走右上角倒计时块，不重复。 */
   function readoutList() {
     var out = [
-      { k: '灯', v: score + '/' + LAMP_TOTAL, u: '' }
+      { k: JUMP ? '石' : '灯', v: score + '/' + LAMP_TOTAL, u: '' }
     ];
     if (!REF && !(UI && UI.hideWalk)) out.push({ k: '路程', v: walked.toFixed(1), u: 'm' });
     (UI && UI.readouts ? UI.readouts : []).forEach(function (r) {
@@ -2780,6 +3031,16 @@
       var p = (WIND && WIND.power) || 0;
       var calm = (WIND && WIND.calmMin != null) ? WIND.calmMin : 0.30;
       return { value: windPower(), lo: p * calm, hi: p, min: 0, max: p || 1, invert: false, cap: cap };
+    }
+    /* 跳距带（12）：带子 = 到下一块石头的距离 ± 落点半宽，指针 = 当前蓄力换算的跳距。
+     * 和第 11 关同一条语义，但这里是连续的 —— 指针是慢慢爬上去的，玩家能"看着它进格"。 */
+    if (key === 'jump') {
+      var jnx = jumpNext();
+      if (!jnx) return { value: 0, lo: 0, hi: 0, min: 0, max: 5, invert: false, cap: '九块都跳完了', hit: true };
+      var jg = jumpGap(), jd = jumpDist();
+      var jOn = Math.abs(jd - jg) <= JUMP.hitR;
+      return { value: jd, lo: jg - JUMP.hitR, hi: jg + JUMP.hitR, min: 0, max: 5,
+        invert: false, cap: (jOn ? '✓ ' : '') + '下一块 ' + jg.toFixed(1), hit: jOn };
     }
     /* 射程带（11）：带子就是"这一台的靶距 ± 命中窗口"，指针是当前挂点算出来的射程。
      * 指针落进带里 = 这一发能中 —— 这是全关唯一没写出来的规则，靠这根带子直接看出来。 */
@@ -2962,6 +3223,16 @@
     var list = readoutList();
     var sig = list.map(function (r) { return r.k + r.v + r.u; }).join('|');
     if (sig !== _readSig) { _readSig = sig; hud.setReadout(list); }
+    if (JUMP) {
+      if (jumpFly) setHint(TOUCH ? '在空中' : '在空中');
+      else if (jumpCharging) setHint((TOUCH ? '松手起跳' : '松手起跳') + ' · 跳距 ' + jumpDist().toFixed(1) + ' m');
+      else {
+        var jn5 = jumpNext();
+        setHint(jn5
+          ? (TOUCH ? '按住「跳」蓄力' : '按住空格蓄力') + ' · 到下一块 ' + jumpGap().toFixed(1) + ' m'
+          : (TOUCH ? '九块都点亮了' : '九块都点亮了'));
+      }
+    }
     if (TREB) {
       var tc5 = trebNear();
       var tlook = tc5 || trebLook();
@@ -3299,6 +3570,10 @@
       if (event.code === 'KeyE') { heatAdd(1); return; }
       if (event.code === 'KeyR') { heatAdd(-1); return; }
     }
+    /* 跳石岛（12）：空格 / E 按住蓄力，松开起跳。 */
+    if (JUMP && phase === 'playing' && !paused) {
+      if (event.code === 'Space' || event.code === 'KeyE') { jumpDown(); event.preventDefault(); return; }
+    }
     /* 投石岛（11）：E 换挂点（近/中/远），F 发射。 */
     if (TREB && phase === 'playing' && !paused) {
       if (event.code === 'KeyE') { trebCycle(); return; }
@@ -3308,7 +3583,10 @@
     if (KEYMAP[event.code]) { keys[KEYMAP[event.code]] = true; event.preventDefault(); }
     if (phase !== 'playing' && canRestart()) advance();
   });
-  window.addEventListener('keyup', function (event) { if (KEYMAP[event.code]) keys[KEYMAP[event.code]] = false; });
+  window.addEventListener('keyup', function (event) {
+    if (JUMP && (event.code === 'Space' || event.code === 'KeyE')) jumpUp();
+    if (KEYMAP[event.code]) keys[KEYMAP[event.code]] = false;
+  });
   window.addEventListener('blur', function () { keys = {}; });
   function showPause() {
     if (paused) hud.showCard({ kicker: '', title: '暂停', body: '按 P 继续' });
@@ -3583,6 +3861,10 @@
       } else if (HEAT) {
         /* 热岛（10）：杆长每帧跟煤量走，闸按"一束三根全进窗"才抬，闸开即灯亮。 */
         heatStep(dt);
+      } else if (JUMP) {
+        /* 跳石岛（12）：蓄力、起跳、落地判"在不在石头上"，站上去灯就亮。 */
+        jumpStep(dt);
+        jumpApply();
       } else if (TREB) {
         /* 投石岛（11）：臂回落、弹丸走抛物线、落地判命中，灯按命中亮。 */
         trebStep(dt);
@@ -3762,7 +4044,16 @@
       var PB = RIG.pushback != null ? RIG.pushback : 0.34;
       hox = ddx / dl * PB; hoz = ddz / dl * PB;
     }
-    hero.node.position.set(hero.x + hox, hero.y + (moving ? Math.abs(Math.sin(t * 12)) * 0.12 : Math.sin(t * 2.4) * 0.03), hero.z + hoz);
+    if (jumpFly) {
+      /* 位移在起飞那一刻就定了，这里只把 node 沿抛物线拉过去 —— 落点判定不依赖动画。 */
+      var jk = Math.min(1, jumpFly.tt / jumpFly.T);
+      hero.node.position.set(
+        jumpFly.x0 + (jumpFly.x1 - jumpFly.x0) * jk,
+        JUMP_TOP + Math.sin(jk * Math.PI) * jumpFly.h,
+        jumpFly.z0 + (jumpFly.z1 - jumpFly.z0) * jk);
+    } else {
+      hero.node.position.set(hero.x + hox, hero.y + (moving ? Math.abs(Math.sin(t * 12)) * 0.12 : Math.sin(t * 2.4) * 0.03), hero.z + hoz);
+    }
     heroShadow.position.set(hero.x, groundAt(hero.x, hero.z) + 0.04, hero.z);
     /* 兜底：某些岛（10）在建灯那段之前就被前面某句中断，heroKey 是 undefined，
      * 一进 playing 就在这里炸 —— update 一崩，整套机制（heat）都不跑。
@@ -4119,7 +4410,13 @@
        * 横屏不动 —— 16:9 一次能看全三层，跟随反而让人失去方位。 */
       var backK = 1, followZ = 0, followX = 0;
       if (asp < 1 && typeof hero !== 'undefined') {
-        if (ISLAND.treb) {
+        if (ISLAND.jump) {
+          /* 跳石岛竖屏（D-161）：跳线 23 m 一条直线，9:16 里只能看到三四块。
+           * 跟人走 + 略往前看（-z 是前进方向），让"我脚下这块 + 下一块"始终在画面里。 */
+          followX = 0;
+          followZ = clamp(hero.z - fz, -3.2, 3.0) * 0.86;
+          backK = 0.72;
+        } else if (ISLAND.treb) {
           /* 投石岛竖屏（D-158）：九台机器横跨 17.6 m，9:16 里怎么摆都塞不下 ——
            * 塞得下也等于把机器缩成邮票。改成"跟着人走"：人在哪台，哪台和它正前方的
            * 靶柱就框在画面中央；拉近到 0.74 倍距离，让兜、配重、靶柱都读得出来。 */
@@ -4132,10 +4429,10 @@
       }
       camera.fov = vUse;
       camera.updateProjectionMatrix();
-      focus.set(IC.focus[0] + followX, IC.focus[1] + (ISLAND.treb && asp < 1 ? 0.5 : 0), fz + followZ);
+      focus.set(IC.focus[0] + followX, IC.focus[1] + ((ISLAND.treb || ISLAND.jump) && asp < 1 ? 0.5 : 0), fz + followZ);
       /* 竖屏再压一档俯角（D-158）：9:16 高画幅里 27° 俯角会把上下两截换成台面，
        * 主体挤在中间三分之一。压到约 15° 之后机器与靶柱立起来占满竖幅。 */
-      var yK = (ISLAND.treb && asp < 1) ? 0.62 : 1;
+      var yK = ((ISLAND.treb || ISLAND.jump) && asp < 1) ? 0.62 : 1;
       camera.position.set(focus.x + ox * backK, focus.y + IC.offset[1] * backK * yK, focus.z + oz * backK);
       camera.lookAt(focus.x, focus.y + 0.4, focus.z);
       // 远海退进雾里，雾色与天空底色同值，看不出海天接缝。
