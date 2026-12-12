@@ -1108,6 +1108,67 @@
       new THREE.MeshLambertMaterial({ color: '#6f7168' }),
       new THREE.MeshLambertMaterial({ color: '#4a4842' })];
 
+    if (TREB.mode === 'angle') {
+      /* 投篮机：底座 + 立柱 + 抬起的臂；筐：立柱 + 背板 + 金环 */
+      var mHoop = new THREE.MeshLambertMaterial({ color: '#d8a24a' });
+      var mBoard = new THREE.MeshLambertMaterial({ color: '#5a5348' });
+      var mStan = new THREE.MeshLambertMaterial({ color: '#6a6353' });
+      TREB.machines.forEach(function (mm) {
+        var y0 = TREB_DECKY;
+        var base = new THREE.Mesh(box, mBase);
+        base.scale.set(0.96, 0.46, 0.96);
+        base.position.set(mm.x, y0 + 0.23, mm.z);
+        scene.add(base);
+        var post = new THREE.Mesh(box, mPost);
+        post.scale.set(0.22, 0.98, 0.22);
+        post.position.set(mm.x, y0 + 0.46 + 0.49, mm.z);
+        scene.add(post);
+        var pivot = new THREE.Group();
+        pivot.position.set(mm.x, y0 + 1.44, mm.z);
+        pivot.rotation.x = -TREB.angles[0] * Math.PI / 180;
+        scene.add(pivot);
+        var arm = new THREE.Mesh(box, mArm);
+        arm.scale.set(0.12, 0.12, 0.86);
+        arm.position.set(0, 0, -0.43);
+        pivot.add(arm);
+        var cup = new THREE.Mesh(box, mCup);
+        cup.scale.set(0.30, 0.08, 0.30);
+        cup.position.set(0, 0.05, -0.86);
+        pivot.add(cup);
+        var stone = new THREE.Mesh(ball, STONE[2]);
+        stone.scale.set(0.26, 0.26, 0.26);
+        stone.position.set(0, 0.12, -0.86);
+        pivot.add(stone);
+        var fly = new THREE.Mesh(ball, STONE[2]);
+        fly.scale.set(0.26, 0.26, 0.26);
+        fly.visible = false;
+        scene.add(fly);
+        /* 筐：筐口 y=台面+h，环内径 0.40；背板在环后 0.42 */
+        var hY = y0 + mm.target.h;
+        var stan = new THREE.Mesh(box, mStan);
+        stan.scale.set(0.16, mm.target.h, 0.16);
+        stan.position.set(mm.target.x, y0 + mm.target.h * 0.5, mm.target.z - 0.42);
+        scene.add(stan);
+        var board = new THREE.Mesh(box, mBoard);
+        board.scale.set(0.94, 0.60, 0.10);
+        board.position.set(mm.target.x, hY + 0.30, mm.target.z - 0.44);
+        scene.add(board);
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.045, 6, 16), mHoop);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(mm.target.x, hY, mm.target.z);
+        scene.add(ring);
+        var flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: '#ffd98a',
+          transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+        flash.scale.set(1.6, 1.6, 1);
+        flash.position.set(mm.target.x, hY + 0.50, mm.target.z);
+        scene.add(flash);
+        trebMach.push({
+          cfg: mm, pivot: pivot, stone: stone, fly: fly, tgt: ring, ring: ring, flash: flash,
+          sel: 0, lit: false, swing: 0, flashT: 0
+        });
+      });
+      return;
+    }
     TREB.machines.forEach(function (mm) {
       var y0 = TREB_DECKY;
       /* 底座 */
@@ -1201,17 +1262,39 @@
     });
     return best;
   }
-  function trebShotDist(t) { return TREB.base + t.cfg.m * TREB.tiers[t.sel]; }
+  /* angle 模式：给定出手角与筐口高，算落点距离（下降到筐口那一瞬的水平距离） */
+  function trebX(th, h) {
+    var g = TREB.g || 9.8, v = TREB.v0;
+    var s = Math.sin(th * Math.PI / 180), c = Math.cos(th * Math.PI / 180);
+    var dy = TREB.releaseY - TREB_DECKY - h;
+    var disc = v * v * s * s + 2 * g * dy;
+    if (disc < 0) return null;
+    return v * c * ((v * s + Math.sqrt(disc)) / g);
+  }
+  function trebShotDist(t) {
+    if (TREB.mode === 'angle') {
+      var xx = trebX(TREB.angles[t.sel], t.cfg.h);
+      return xx == null ? 0 : xx;
+    }
+    return TREB.base + t.cfg.m * TREB.tiers[t.sel];
+  }
 
   function trebCycle() {
     if (!TREB) return;
     var t = trebNear();
     if (!t) { trebToast('走到投石机边再按 E'); return; }
     if (t.lit) { trebToast('这台已经打中了'); return; }
-    t.sel = (t.sel + 1) % TREB.tiers.length;
-    var nm = ['近', '中', '远'][t.sel];
-    blip(420 + t.sel * 120, 0.07, 'square', 0.04, 460 + t.sel * 120);
-    trebToast('挂点拨到「' + nm + '」· 预计 ' + trebShotDist(t).toFixed(1) + ' m');
+    var nbt = TREB.mode === 'angle' ? TREB.angles.length : TREB.tiers.length;
+    t.sel = (t.sel + 1) % nbt;
+    blip(420 + t.sel * 60, 0.07, 'square', 0.04, 460 + t.sel * 60);
+    if (TREB.mode === 'angle') {
+      var aa = TREB.angles[t.sel];
+      var dd = trebX(aa, t.cfg.h);
+      trebToast('出手角 ' + aa + '° · 落点 ' + (dd == null ? '够不到这只筐' : dd.toFixed(1) + ' m'));
+    } else {
+      var nm = ['近', '中', '远'][t.sel];
+      trebToast('挂点拨到「' + nm + '」· 预计 ' + trebShotDist(t).toFixed(1) + ' m');
+    }
     post({ type: 'state', phase: phase, score: score });
   }
 
@@ -1221,14 +1304,26 @@
     var t = trebNear();
     if (!t) { trebToast('走到投石机边再按 F'); return; }
     if (t.lit) { trebToast('这台已经打中了，去下一台'); return; }
-    var d = trebShotDist(t);
-    var D = Math.max(0.8, d - TREB.launchBack);
-    var g = TREB.g || 9.8;
-    var v = Math.sqrt(g * D);                 /* 45° 抛射，射程 = v²/g */
-    var T = 2 * v * Math.SQRT1_2 / g;
+    var g = TREB.g || 9.8, v, vy, vx, T, D;
+    var y0 = TREB.releaseY, hitY = y0;
+    if (TREB.mode === 'angle') {
+      var th = TREB.angles[t.sel] * Math.PI / 180;
+      v = TREB.v0; vy = v * Math.sin(th); vx = v * Math.cos(th);
+      hitY = TREB_DECKY + t.cfg.h;
+      var dy = y0 - hitY;
+      var disc = vy * vy + 2 * g * dy;
+      if (disc < 0) { trebToast('这个角度到不了筐口 —— 再仰一点'); return; }
+      T = (vy + Math.sqrt(disc)) / g;         /* 下降到筐口那一刻 */
+      D = vx * T;
+    } else {
+      D = Math.max(0.8, trebShotDist(t) - TREB.launchBack);
+      v = Math.sqrt(g * D);                   /* 45° 抛射，射程 = v²/g */
+      vy = v * Math.SQRT1_2; vx = vy;
+      T = 2 * vy / g;
+    }
     trebFly = {
-      t: t, d: d, D: D, T: T, tt: 0, v: v,
-      x0: t.cfg.x, z0: t.cfg.z - TREB.launchBack, y0: TREB.releaseY
+      t: t, d: D, D: D, T: T, tt: 0, v: v, vx: vx, vy: vy,
+      x0: t.cfg.x, z0: t.cfg.z - TREB.launchBack, y0: y0, hitY: hitY
     };
     trebShots++;
     t.stone.visible = false;
@@ -1251,7 +1346,16 @@
       } else if (t.flash) {
         t.flash.material.opacity = 0;
       }
-      if (t.swing > 0) {
+      if (TREB.mode === 'angle') {
+        var wa = -TREB.angles[t.sel] * Math.PI / 180;
+        if (t.swing > 0) {
+          t.swing = Math.min(1, t.swing + dt / 0.18);
+          t.pivot.rotation.x = wa - t.swing * 0.22;     /* 出手：臂往前甩一点 */
+          if (t.swing >= 1) t.swing = 0.0000001;
+        } else {
+          t.pivot.rotation.x += (wa - t.pivot.rotation.x) * Math.min(1, dt * 8);
+        }
+      } else if (t.swing > 0) {
         t.swing = Math.min(1, t.swing + dt / 0.16);
         t.pivot.rotation.x = -0.58 + t.swing * 1.05;   /* 发射：兜上扬、配重砸下（-0.58 → +0.47） */
         if (t.swing >= 1) t.swing = 0.0000001;
@@ -1262,12 +1366,11 @@
     if (!trebFly) return;
     var F = trebFly;
     F.tt += dt;
-    var k = Math.min(1, F.tt / F.T);
-    F.t.fly.position.set(F.x0, F.y0 + F.v * Math.SQRT1_2 * F.tt - 0.5 * (TREB.g || 9.8) * F.tt * F.tt,
-      F.z0 - F.D * k);
+    F.t.fly.position.set(F.x0, F.y0 + F.vy * F.tt - 0.5 * (TREB.g || 9.8) * F.tt * F.tt,
+      F.z0 - F.vx * F.tt);
     if (F.tt < F.T) return;
-    /* 落地判定：落点与靶的水平差 = |射程 − 靶距|（同一 x 线上） */
-    var err = Math.abs(F.d - F.t.cfg.dist);
+    /* 判定：到达靶面/筐口那一刻，水平落点与目标的差（同一 x 线上） */
+    var err = Math.abs(F.vx * F.T - F.t.cfg.dist);
     F.t.fly.visible = false;
     F.t.stone.visible = true;
     if (err <= TREB.hitR) {
@@ -1275,11 +1378,15 @@
       F.t.flashT = 0.60;
       sfx('lantern');
       blip(1174, 0.16, 'sine', 0.06, 1568);
-      trebToast('正中靶柱 · ' + F.t.cfg.dist.toFixed(1) + ' m');
+      trebToast(TREB.mode === 'angle'
+        ? ('空心 · ' + TREB.angles[F.t.sel] + '° 这一档')
+        : ('正中靶柱 · ' + F.t.cfg.dist.toFixed(1) + ' m'));
     } else {
-      var ahead = F.d > F.t.cfg.dist;
+      var ahead = F.vx * F.T > F.t.cfg.dist;
       blip(180, 0.12, 'square', 0.05, 130);
-      trebToast((ahead ? '打远了 ' : '打近了 ') + err.toFixed(1) + ' m —— 换一档挂点');
+      trebToast(TREB.mode === 'angle'
+        ? (ahead ? ('投远了 ' + err.toFixed(1) + ' m —— 再平一点') : ('投近了 ' + err.toFixed(1) + ' m —— 再仰一点'))
+        : ((ahead ? '打远了 ' : '打近了 ') + err.toFixed(1) + ' m —— 换一档挂点'));
     }
     trebFly = null;
     post({ type: 'state', phase: phase, score: score });
@@ -1312,7 +1419,8 @@
     });
   };
   window.__trebSel = function (id, tier) {
-    trebMach.forEach(function (t) { if (t.cfg.id === id) t.sel = Math.max(0, Math.min(TREB.tiers.length - 1, tier | 0)); });
+    var nS = (TREB.mode === 'angle' ? TREB.angles : TREB.tiers).length;
+    trebMach.forEach(function (t) { if (t.cfg.id === id) t.sel = Math.max(0, Math.min(nS - 1, tier | 0)); });
     return trebMach.length;
   };
   /* 同步发射：不推飞行帧，直接算结果 —— 验收器一次跑九台不用等动画 */
@@ -1328,10 +1436,18 @@
   window.__trebSolve = function () {
     trebMach.forEach(function (t) {
       var best = 0, bd = 1e9;
-      TREB.tiers.forEach(function (r, i) {
-        var e = Math.abs(TREB.base + t.cfg.m * r - t.cfg.dist);
-        if (e < bd) { bd = e; best = i; }
-      });
+      if (TREB.mode === 'angle') {
+        TREB.angles.forEach(function (a, i) {
+          var xx = trebX(a, t.cfg.h);
+          var e = xx == null ? 1e9 : Math.abs(xx - t.cfg.dist);
+          if (e < bd) { bd = e; best = i; }
+        });
+      } else {
+        TREB.tiers.forEach(function (r, i) {
+          var e = Math.abs(TREB.base + t.cfg.m * r - t.cfg.dist);
+          if (e < bd) { bd = e; best = i; }
+        });
+      }
       t.sel = best;
       if (bd <= TREB.hitR) t.lit = true;
     });
@@ -3039,6 +3155,12 @@
         return { v: (hh ? hh.dl : 0).toFixed(2), u: 'mm' };
       }
       case 'dist': return { v: walked.toFixed(1), u: 'm' };
+      /* 02-A-1（14）：手上这台投篮机的出手角，调一次变一次 */
+      case 'angle': {
+        var ta = (TREB && TREB.mode === 'angle' && trebCur) ? TREB.angles[trebCur.sel] : null;
+        return { v: ta == null ? '--' : String(ta), u: '°' };
+      }
+      case 'shots': return { v: String(trebShots), u: '发' };
       case 'slope': return { v: currentSlope().toFixed(0), u: '°' };
       case 'tide': return { v: Math.max(0, WATER_V - WATER_Y).toFixed(2), u: 'm' };
       case 'pace': return { v: tidePace().toFixed(2), u: '×' };
@@ -3346,7 +3468,7 @@
                  : (TOUCH ? '走到一台投石机旁' : '走到投石机旁 · E 换挂点 · F 发射'))
         : (onTarget
           ? (TOUCH ? '对上了！点「发射」' : '对上了！按 F 发射')
-          : (TOUCH ? '点「挂点」换档 · 让射程对上靶距' : 'E 换挂点 · 让射程对上靶距')));
+          : (TOUCH ? '点「挂点」换档 · 让射程对上靶距' : 'E 调出手角 · F 投出去')));
     }
     var b = bandState();
     if (b) {

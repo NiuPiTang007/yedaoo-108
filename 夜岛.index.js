@@ -1,0 +1,483 @@
+/* 由 build.mjs 自动生成，勿手改。源：src/islands/index.json */
+window.ISLAND_INDEX = [
+  {
+    "id": "01",
+    "n": 1,
+    "name": "潮池岛",
+    "line": "退潮时露出来的池台，一脚踩错就掉进潮沟。",
+    "timeout": 50,
+    "rule": "走到灯前点亮它，天黑之前点完九盏。",
+    "goal": "潮水退去露出池台，趁天黑前点亮<b>九盏</b>灯。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "灯",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "sky",
+        "label": "天光",
+        "unit": "s",
+        "min": 0,
+        "max": 50
+      }
+    ],
+    "band": {
+      "key": "sky",
+      "label": "天光"
+    },
+    "file": "src/islands/01.js"
+  },
+  {
+    "id": "02",
+    "n": 2,
+    "name": "十五秒的天光",
+    "line": "天光只给十五秒，九盏灯全散在断崖上。",
+    "timeout": 15,
+    "rule": "天光只给十五秒，九盏灯全散在断崖上。",
+    "goal": "<b>十五秒</b>，<b>九盏</b>灯，一盏都不能漏。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "灯",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "sky",
+        "label": "天光",
+        "unit": "s",
+        "min": 0,
+        "max": 15
+      }
+    ],
+    "band": {
+      "key": "sky",
+      "label": "天光"
+    },
+    "file": "src/islands/02.js"
+  },
+  {
+    "id": "03",
+    "n": 3,
+    "name": "短了两米的那条坡",
+    "line": "近路短两米，可是要爬三级陡坡。",
+    "timeout": 16,
+    "rule": "近路短两米，可是要爬三级陡坡。",
+    "goal": "近路短两米，可是要爬<b>三级陡坡</b>——<b>十六秒</b>里选一条。",
+    "readouts": [
+      {
+        "key": "slope",
+        "label": "坡度",
+        "unit": "°",
+        "min": 0,
+        "max": 45
+      },
+      {
+        "key": "dist",
+        "label": "路程",
+        "unit": "m",
+        "min": 0,
+        "max": 60
+      }
+    ],
+    "band": {
+      "key": "dist",
+      "label": "路程"
+    },
+    "file": "src/islands/03.js"
+  },
+  {
+    "id": "04",
+    "n": 4,
+    "name": "涨潮前的十七分钟",
+    "line": "水会把路一格一格吃掉，脚程掉到四成二。",
+    "timeout": 46,
+    "rule": "水位每涨一格，脚程掉到四成二。",
+    "goal": "在潮水漫过最后一级台阶前，点亮<b>九盏</b>灯。",
+    "readouts": [
+      {
+        "key": "tide",
+        "label": "潮位",
+        "unit": "m",
+        "min": 0,
+        "max": 0.95
+      },
+      {
+        "key": "pace",
+        "label": "脚程",
+        "unit": "×",
+        "min": 0.42,
+        "max": 1
+      }
+    ],
+    "band": {
+      "key": "tide",
+      "label": "潮位"
+    },
+    "file": "src/islands/04.js"
+  },
+  {
+    "id": "05",
+    "n": 5,
+    "name": "风口上的那一排",
+    "line": "风每秒都在推你，想走直线脚下得斜着走。",
+    "timeout": 42,
+    "rule": "风每秒都在推你，想走直线脚下得斜着走。",
+    "goal": "顶着风走完这一排，<b>九盏</b>灯都在风口里。",
+    "readouts": [
+      {
+        "key": "wind",
+        "label": "风力",
+        "unit": "m/s",
+        "min": 0,
+        "max": 0.6
+      },
+      {
+        "key": "drift",
+        "label": "偏航",
+        "unit": "°",
+        "min": 0,
+        "max": 180
+      }
+    ],
+    "band": {
+      "key": "wind",
+      "label": "风力"
+    },
+    "file": "src/islands/05.js"
+  },
+  {
+    "id": "06",
+    "n": 6,
+    "name": "吃水线",
+    "line": "每装一盏灯，栈桥就沉一格；矮台上的那三盏，越晚越够不着。",
+    "timeout": 52,
+    "rule": "每装一盏，水线就爬高一格；矮台上的灯，越晚越够不着。",
+    "goal": "九个灯位从<b>矮</b>到<b>高</b>排开，每装一盏，栈桥沉 <b>11.5 厘米</b>。",
+    "readouts": [
+      {
+        "key": "draft",
+        "label": "吃水",
+        "unit": "m",
+        "min": 0,
+        "max": 1.04
+      },
+      {
+        "key": "free",
+        "label": "干舷",
+        "unit": "cm",
+        "min": -48,
+        "max": 56
+      }
+    ],
+    "band": {
+      "key": "draft",
+      "label": "吃水"
+    },
+    "file": "src/islands/06.js"
+  },
+  {
+    "id": "07",
+    "n": 7,
+    "name": "多绕一道",
+    "line": "省一半的力，就要多收一倍绳。",
+    "timeout": 42,
+    "rule": "每箱货选一条绳路：绕得越多越省力，也越慢。拉力超过 90 牛就拉不动。",
+    "goal": "九箱货，<b>90 牛</b>的力上限，<b>四十二秒</b>——绕几道，你定。",
+    "readouts": [
+      {
+        "key": "pull",
+        "label": "拉力",
+        "unit": "N",
+        "min": 0,
+        "max": 120
+      },
+      {
+        "key": "haul",
+        "label": "收绳",
+        "unit": "s",
+        "min": 0,
+        "max": 8.7
+      },
+      {
+        "key": "level",
+        "label": "绳路",
+        "unit": "道",
+        "min": 1,
+        "max": 4
+      }
+    ],
+    "band": {
+      "key": "haul",
+      "label": "收绳"
+    },
+    "file": "src/islands/07.js"
+  },
+  {
+    "id": "08",
+    "n": 8,
+    "name": "两个滑轮",
+    "line": "定滑轮只改方向，动滑轮才省力——合起来，几根绳就是几分之一的力。",
+    "timeout": 52,
+    "rule": "九箱货分三排：270 / 180 / 90 牛。每箱挑 1 / 2 / 3 股绳——股数越多越省力，也越慢。拉力超过 90 牛就拉不动。",
+    "goal": "三股绳托着 <b>270 牛</b>，每股只出 <b>90 牛</b>——<b>五十二秒</b>，九箱货。",
+    "readouts": [
+      {
+        "key": "pull",
+        "label": "拉力",
+        "unit": "N",
+        "min": 0,
+        "max": 270
+      },
+      {
+        "key": "haul",
+        "label": "收绳",
+        "unit": "s",
+        "min": 0,
+        "max": 5.5
+      },
+      {
+        "key": "level",
+        "label": "绳股",
+        "unit": "股",
+        "min": 1,
+        "max": 3
+      }
+    ],
+    "band": {
+      "key": "haul",
+      "label": "收绳"
+    },
+    "file": "src/islands/08.js"
+  },
+  {
+    "id": "09",
+    "n": 9,
+    "name": "光不肯拐弯",
+    "line": "镜子转一半，光拐两倍；两面同向转，光会自己走回去。",
+    "timeout": 45,
+    "rule": "两面铜镜各转 15° 一档：镜面转 θ，反射光偏 2θ。把光接力送进西北死角，点亮三盏熄灯。",
+    "goal": "<b>十五度</b>一档，光偏 <b>两倍</b>——<b>四十五秒</b>，把三盏熄灯全点亮。",
+    "readouts": [
+      {
+        "key": "mirror",
+        "label": "镜",
+        "unit": "°",
+        "min": 0,
+        "max": 90
+      },
+      {
+        "key": "ray",
+        "label": "光",
+        "unit": "°",
+        "min": 0,
+        "max": 180
+      }
+    ],
+    "band": {
+      "key": "sky",
+      "label": "天光"
+    },
+    "file": "src/islands/09.js"
+  },
+  {
+    "id": "10",
+    "n": 10,
+    "name": "热怎么顶起东西",
+    "line": "同样一把火，铁胀得少、铝胀得多——材质才是那个决定性的数字。",
+    "timeout": 48,
+    "rule": "九根杆压在九道石闸下：加煤，杆受热变长，胀到 2.40–3.45 mm 才顶开闸；加过头就顶弯。总共只有十八盆煤。",
+    "goal": "九根杆三档料——铁要 <b>三盆</b>、铜要 <b>两盆</b>、铝要 <b>一盆</b>，<b>十八盆</b>正好顶开九道闸。",
+    "readouts": [
+      {
+        "key": "coal",
+        "label": "煤",
+        "unit": "盆",
+        "min": 0,
+        "max": 18
+      },
+      {
+        "key": "dl",
+        "label": "胀",
+        "unit": "mm",
+        "min": 0,
+        "max": 8
+      },
+      {
+        "key": "carry",
+        "label": "手上",
+        "unit": "盆",
+        "min": 0,
+        "max": 3
+      }
+    ],
+    "band": {
+      "key": "dl",
+      "label": "胀量"
+    },
+    "file": "src/islands/10.js"
+  },
+  {
+    "id": "11",
+    "n": 11,
+    "name": "同样一块石头",
+    "line": "石头没变，挂在臂的近端和远端，是两个距离。",
+    "timeout": 90,
+    "rule": "走到投石机旁，按 E 换挂点，让「射程」对上「靶距」，再按 F 发射。",
+    "goal": "九台机器各有<b>一块石头</b>，九根靶柱各有一个距离——每台只有<b>一档</b>挂点打得中。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "灯",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "mass",
+        "label": "配重",
+        "unit": "档",
+        "min": 1,
+        "max": 3
+      },
+      {
+        "key": "target",
+        "label": "靶距",
+        "unit": "m",
+        "min": 2,
+        "max": 9
+      },
+      {
+        "key": "range",
+        "label": "射程",
+        "unit": "m",
+        "min": 2,
+        "max": 9
+      }
+    ],
+    "band": {
+      "key": "range",
+      "label": "靶距"
+    },
+    "file": "src/islands/11.js",
+    "hideWalk": true,
+    "like": "像《Besiege》"
+  },
+  {
+    "id": "12",
+    "n": 12,
+    "name": "一块一块跳过去",
+    "line": "力道只有一格，跳远了和跳近了，都是落水。",
+    "timeout": 100,
+    "rule": "按住空格蓄力，松手起跳——让「跳距」对上「到下一块」的距离。",
+    "goal": "九块潮间石，一块比一块远——<b>力度只差一点</b>，就落进水里。跳过的石头，环会亮。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "石",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "hop",
+        "label": "跳距",
+        "unit": "m",
+        "min": 0,
+        "max": 5
+      },
+      {
+        "key": "gap",
+        "label": "到下一块",
+        "unit": "m",
+        "min": 0,
+        "max": 5
+      }
+    ],
+    "band": {
+      "key": "jump",
+      "label": "下一块"
+    },
+    "file": "src/islands/12.js",
+    "hideWalk": true,
+    "like": "像《超级马里奥》"
+  },
+  {
+    "id": "13",
+    "n": 13,
+    "name": "涨潮跳石",
+    "line": "石头没变，能踩的时间在变少。",
+    "timeout": 110,
+    "rule": "潮水在涨，前面还有人在抢——按住空格蓄力，赶在他前面跳完九块。",
+    "goal": "九块石头一块比一块远，<b>水在涨、人在追</b>——慢一拍就没得踩了。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "石",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "hop",
+        "label": "跳距",
+        "unit": "m",
+        "min": 0,
+        "max": 5
+      },
+      {
+        "key": "gap",
+        "label": "到下一块",
+        "unit": "m",
+        "min": 0,
+        "max": 5
+      }
+    ],
+    "band": {
+      "key": "jump",
+      "label": "下一块"
+    },
+    "file": "src/islands/13.js",
+    "hideWalk": true,
+    "like": "像《超级马里奥》的岛主赛"
+  },
+  {
+    "id": "14",
+    "n": 14,
+    "name": "抛物线投篮",
+    "line": "45 度不是永远最远，筐越高、越要往上仰。",
+    "timeout": 90,
+    "rule": "力度是死的，只有出手角能动——按 E 调角、按 F 投；九只筐挂在三档高度上。",
+    "goal": "同一个出手速度，<b>筐越高、越要仰</b>——45° 在这里不是万能解。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "筐",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "angle",
+        "label": "出手角",
+        "unit": "°",
+        "min": 10,
+        "max": 54
+      },
+      {
+        "key": "shots",
+        "label": "已投",
+        "unit": "发",
+        "min": 0,
+        "max": 30
+      }
+    ],
+    "file": "src/islands/14.js",
+    "hideWalk": true,
+    "like": "像真实的罚球线：篮子挂高一点，答案就换一个"
+  }
+];
