@@ -1,5 +1,5 @@
 {
- "_note": "开源版只收录第 10 关。原项目共 12 座岛 × 9 灯 = 108 关，其余关卡未公开。本清单是入口页与关卡配置的单一数据源：每条 timeout 必须与 src/islands/<id>.js 里的 layout.timeout 一致，否则 build.mjs 直接失败。",
+ "_note": "岛清单 —— 入口页 夜岛.html 的唯一数据源。build.mjs 把本文件注入入口页，并在每次构建时核对各岛 layout.timeout 与此处的 timeout 是否一致，不一致直接构建失败（防止入口页与关卡配置双写漂移）。name 是入口页显示用短名，与岛文件里的 title 不是一回事。",
  "_ui_note": "界面契约（rule / goal / readouts / band）：build.mjs 把当前岛那一条注入游戏页的 window.ISLAND_UI，共享 HUD 只认 key 不认词。rule 是标题卡正文，goal 是屏幕顶部目标句（可用 <b> 高亮数值），readouts 是本岛两项机制读数（引擎必须能给出真值，见 src/game.js 的 readoutValue），band 是右侧竖直目标带。少任何一项，build.mjs --check 直接构建失败并指出是哪座岛。",
  "islands": [
   {
@@ -38,6 +38,43 @@
     "label": "煤"
    },
    "file": "src/islands/10.js"
+  },
+  {
+   "id": "11",
+   "n": 11,
+   "name": "同样一块石头",
+   "line": "石头没变，挂在臂的近端和远端，是两个距离。",
+   "timeout": 90,
+   "rule": "九台投石机，石头分轻/中/重三档，臂上近/中/远三个挂点。射程 = <b>2.0 + 重量 × 挂点比</b>；打中靶柱就亮一盏灯。",
+   "goal": "九根靶柱，九台机器——每台只有<b>一档</b>挂点打得中。",
+   "readouts": [
+    {
+     "key": "lamp",
+     "label": "灯",
+     "unit": "",
+     "min": 0,
+     "max": 9
+    },
+    {
+     "key": "tier",
+     "label": "挂点",
+     "unit": "",
+     "min": 0,
+     "max": 2
+    },
+    {
+     "key": "range",
+     "label": "射程",
+     "unit": "m",
+     "min": 2,
+     "max": 9
+    }
+   ],
+   "band": {
+    "key": "range",
+    "label": "射程"
+   },
+   "file": "src/islands/11.js"
   }
  ]
 }

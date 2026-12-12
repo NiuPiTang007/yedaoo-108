@@ -739,6 +739,227 @@
     heatRecalc();
     post({ type: 'state', phase: phase, score: score });
   }
+  /* ── 11 投石机子系统（D-158）：配重 × 挂点 → 射程 ──
+   * 九台机器各压一块石头（m 分轻/中/重三档），臂上三个挂点（r = 1.0 / 1.6 / 2.2）。
+   * 射程 d = base + m·r，靶距就是按正解那一档摆的 —— 玩家只做一件事：
+   * 走到机器前，选对挂点，发射。选错档落点至少偏 0.6 m，肉眼一眼看得出近了还是远了。
+   * 与 10 关的分工：10 关是"搬 + 配比"，这一关是"调参 + 试错"，手感不重叠。 */
+  var TREB = (ISLAND && ISLAND.treb) || null;
+  var TREB_USE_R = 2.1;
+  var TREB_DECKY = (TREB && TREB.deckY) || 1.6;
+  var trebMach = [], trebCur = null, trebFly = null;
+  var trebMsg = '', trebMsgT = 0, trebShots = 0;
+
+  function trebToast(t) { trebMsg = t; trebMsgT = 2.4; }
+
+  function trebBuild() {
+    if (!TREB) return;
+    var box = new THREE.BoxGeometry(1, 1, 1);
+    var ball = new THREE.SphereGeometry(0.5, 10, 8);
+    var mBase = new THREE.MeshLambertMaterial({ color: '#4e4739' });
+    var mPost = new THREE.MeshLambertMaterial({ color: '#5a5343' });
+    var mArm = new THREE.MeshLambertMaterial({ color: '#6b5c42' });
+    var mWt = new THREE.MeshLambertMaterial({ color: '#3c3830' });
+    var mCup = new THREE.MeshLambertMaterial({ color: '#7a6a4a' });
+    var mTgt = new THREE.MeshLambertMaterial({ color: '#6a6353' });
+    var mRing = new THREE.MeshLambertMaterial({ color: '#b8a271' });
+    var STONE = [null,
+      new THREE.MeshLambertMaterial({ color: '#8e8b80' }),
+      new THREE.MeshLambertMaterial({ color: '#6f7168' }),
+      new THREE.MeshLambertMaterial({ color: '#4a4842' })];
+
+    TREB.machines.forEach(function (mm) {
+      var y0 = TREB_DECKY;
+      /* 底座 */
+      var base = new THREE.Mesh(box, mBase);
+      base.scale.set(1.30, 0.52, 1.30);
+      base.position.set(mm.x, y0 + 0.26, mm.z);
+      scene.add(base);
+      /* 立柱 */
+      var post = new THREE.Mesh(box, mPost);
+      post.scale.set(0.28, 1.46, 0.28);
+      post.position.set(mm.x, y0 + 0.52 + 0.73, mm.z - 0.34);
+      scene.add(post);
+      /* 臂：pivot 在立柱顶，臂沿 -z（朝靶）伸出，后端挂配重 */
+      var pivot = new THREE.Group();
+      pivot.position.set(mm.x, y0 + 0.52 + 1.46, mm.z - 0.34);
+      pivot.rotation.x = -0.58;   /* 静止：朝北的臂端压低（兜贴地）、配重高抬 —— 待发姿 */
+      scene.add(pivot);
+      var arm = new THREE.Mesh(box, mArm);
+      arm.scale.set(0.16, 0.16, 2.30);
+      arm.position.set(0, 0, -0.55);
+      pivot.add(arm);
+      /* 配重：m 越大块越大 —— 石头的"重"是看得见的 */
+      var wS = 0.24 + mm.m * 0.10;
+      var wt = new THREE.Mesh(box, mWt);
+      wt.scale.set(wS, wS, wS);
+      wt.position.set(0, -wS * 0.5, 0.62);
+      pivot.add(wt);
+      /* 兜 */
+      var cup = new THREE.Mesh(box, mCup);
+      cup.scale.set(0.42, 0.10, 0.42);
+      cup.position.set(0, -0.10, -1.62);
+      pivot.add(cup);
+      /* 兜里的石头（静止时看得见，飞出去后藏起来） */
+      var stone = new THREE.Mesh(ball, STONE[mm.m] || STONE[1]);
+      stone.scale.set(0.34, 0.34, 0.34);
+      stone.position.set(0, 0.06, -1.62);
+      pivot.add(stone);
+      /* 飞出去的那颗（scene 直属，用世界坐标） */
+      var fly = new THREE.Mesh(ball, STONE[mm.m] || STONE[1]);
+      fly.scale.set(0.34, 0.34, 0.34);
+      fly.visible = false;
+      scene.add(fly);
+      /* 靶柱 + 柱顶亮边 */
+      var tgt = new THREE.Mesh(box, new THREE.MeshLambertMaterial({ color: mm.pcolor || '#6a6353' }));
+      tgt.scale.set(0.62, 1.24, 0.62);
+      tgt.position.set(mm.target.x, y0 + 0.62, mm.target.z);
+      scene.add(tgt);
+      var ring = new THREE.Mesh(box, mRing);
+      ring.scale.set(0.74, 0.07, 0.74);
+      ring.position.set(mm.target.x, y0 + 1.24, mm.target.z);
+      scene.add(ring);
+
+      trebMach.push({
+        cfg: mm, pivot: pivot, stone: stone, fly: fly, tgt: tgt, ring: ring,
+        sel: 0, lit: false, swing: 0
+      });
+    });
+  }
+
+  function trebNear() {
+    if (!TREB) return null;
+    var best = null, bd = TREB_USE_R;
+    trebMach.forEach(function (t) {
+      var d = Math.hypot(t.cfg.x - hero.x, t.cfg.z - hero.z);
+      if (d < bd) { bd = d; best = t; }
+    });
+    return best;
+  }
+  function trebShotDist(t) { return TREB.base + t.cfg.m * TREB.tiers[t.sel]; }
+
+  function trebCycle() {
+    if (!TREB) return;
+    var t = trebNear();
+    if (!t) { trebToast('走到投石机边再按 E'); return; }
+    if (t.lit) { trebToast('这台已经打中了'); return; }
+    t.sel = (t.sel + 1) % TREB.tiers.length;
+    var nm = ['近', '中', '远'][t.sel];
+    blip(420 + t.sel * 120, 0.07, 'square', 0.04, 460 + t.sel * 120);
+    trebToast('挂点拨到「' + nm + '」· 预计 ' + trebShotDist(t).toFixed(1) + ' m');
+    post({ type: 'state', phase: phase, score: score });
+  }
+
+  function trebFire() {
+    if (!TREB) return;
+    if (trebFly) { trebToast('上一发还在飞'); return; }
+    var t = trebNear();
+    if (!t) { trebToast('走到投石机边再按 F'); return; }
+    if (t.lit) { trebToast('这台已经打中了，去下一台'); return; }
+    var d = trebShotDist(t);
+    var D = Math.max(0.8, d - TREB.launchBack);
+    var g = TREB.g || 9.8;
+    var v = Math.sqrt(g * D);                 /* 45° 抛射，射程 = v²/g */
+    var T = 2 * v * Math.SQRT1_2 / g;
+    trebFly = {
+      t: t, d: d, D: D, T: T, tt: 0, v: v,
+      x0: t.cfg.x, z0: t.cfg.z - TREB.launchBack, y0: TREB.releaseY
+    };
+    trebShots++;
+    t.stone.visible = false;
+    t.fly.visible = true;
+    t.fly.position.set(t.cfg.x, TREB.releaseY, t.cfg.z - TREB.launchBack);
+    t.swing = 0.0001;
+    sfx('gate');
+  }
+
+  function trebStep(dt) {
+    if (!TREB) return;
+    trebCur = trebNear();
+    trebMach.forEach(function (t) {
+      if (t.swing > 0) {
+        t.swing = Math.min(1, t.swing + dt / 0.16);
+        t.pivot.rotation.x = -0.58 + t.swing * 1.05;   /* 发射：兜上扬、配重砸下（-0.58 → +0.47） */
+        if (t.swing >= 1) t.swing = 0.0000001;
+      } else {
+        t.pivot.rotation.x += (-0.58 - t.pivot.rotation.x) * Math.min(1, dt * 7);
+      }
+    });
+    if (!trebFly) return;
+    var F = trebFly;
+    F.tt += dt;
+    var k = Math.min(1, F.tt / F.T);
+    F.t.fly.position.set(F.x0, F.y0 + F.v * Math.SQRT1_2 * F.tt - 0.5 * (TREB.g || 9.8) * F.tt * F.tt,
+      F.z0 - F.D * k);
+    if (F.tt < F.T) return;
+    /* 落地判定：落点与靶的水平差 = |射程 − 靶距|（同一 x 线上） */
+    var err = Math.abs(F.d - F.t.cfg.dist);
+    F.t.fly.visible = false;
+    F.t.stone.visible = true;
+    if (err <= TREB.hitR) {
+      F.t.lit = true;
+      sfx('lantern');
+      blip(1174, 0.16, 'sine', 0.06, 1568);
+      trebToast('正中靶柱 · ' + F.t.cfg.dist.toFixed(1) + ' m');
+    } else {
+      var ahead = F.d > F.t.cfg.dist;
+      blip(180, 0.12, 'square', 0.05, 130);
+      trebToast((ahead ? '打远了 ' : '打近了 ') + err.toFixed(1) + ' m —— 换一档挂点');
+    }
+    trebFly = null;
+    post({ type: 'state', phase: phase, score: score });
+  }
+
+  function trebApply() {
+    if (!ISLAND_LAMPS || !ISLAND_LAMPS.length) return;
+    var litN = 0;
+    ISLAND_LAMPS.forEach(function (lp) {
+      var m = null;
+      trebMach.forEach(function (t) { if (t.cfg.id === lp.id) m = t; });
+      var lit = !!(m && m.lit);
+      lampVisual(lp, lit);
+      if (lit) litN++;
+    });
+    score = litN;
+  }
+
+  trebBuild();
+  window.__trebAll = function () {
+    return trebMach.map(function (t) {
+      return { id: t.cfg.id, m: t.cfg.m, sel: t.sel, lit: t.lit,
+        dist: t.cfg.dist, shot: trebShotDist(t), answer: t.cfg.answer,
+        target: t.cfg.target };
+    });
+  };
+  window.__trebSel = function (id, tier) {
+    trebMach.forEach(function (t) { if (t.cfg.id === id) t.sel = Math.max(0, Math.min(TREB.tiers.length - 1, tier | 0)); });
+    return trebMach.length;
+  };
+  /* 同步发射：不推飞行帧，直接算结果 —— 验收器一次跑九台不用等动画 */
+  window.__trebShot = function (id) {
+    var t = null;
+    trebMach.forEach(function (x) { if (x.cfg.id === id) t = x; });
+    if (!t) return null;
+    var d = trebShotDist(t), err = Math.abs(d - t.cfg.dist);
+    if (err <= TREB.hitR) t.lit = true;
+    trebApply();
+    return { id: id, sel: t.sel, shot: d, dist: t.cfg.dist, err: err, lit: t.lit, score: score };
+  };
+  window.__trebSolve = function () {
+    trebMach.forEach(function (t) {
+      var best = 0, bd = 1e9;
+      TREB.tiers.forEach(function (r, i) {
+        var e = Math.abs(TREB.base + t.cfg.m * r - t.cfg.dist);
+        if (e < bd) { bd = e; best = i; }
+      });
+      t.sel = best;
+      if (bd <= TREB.hitR) t.lit = true;
+    });
+    trebApply();
+    post({ type: 'state', phase: phase, score: score });
+    return score;
+  };
+
   heatBuild();
   if (HEAT) heatStep(0.016);   /* 建完先跑一帧，否则活塞停在原点、闸也没落位 */
   /* 验收/录制钩子：headless 合成键盘事件不进 keydown，直接调这些。
@@ -2180,8 +2401,8 @@
       });
       return b;
     }
-    touchAct('装 / 倒', 86, 'rgba(255,201,120,.94)', function () { heatAdd(1); });
-    touchAct('退回', 60, 'rgba(206,218,236,.88)', function () { heatAdd(-1); });
+    touchAct(TREB ? '挂点' : '装 / 倒', 86, 'rgba(255,201,120,.94)', function () { if (TREB) trebCycle(); else heatAdd(1); });
+    touchAct(TREB ? '发 射' : '退回', 60, 'rgba(206,218,236,.88)', function () { if (TREB) trebFire(); else heatAdd(-1); });
     var showTouchPad = function () { if (touchPad) touchPad.style.display = 'flex'; };
     if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) showTouchPad();
     window.addEventListener('touchstart', showTouchPad, { once: true, passive: true });
@@ -2441,6 +2662,16 @@
       /* 反射岛（09）：镜 θ° → 光 2θ°。读数取第一面镜（主镜），与 HUD 卡片同口径。 */
       case 'mirror': return REF ? { v: String(Math.round(mirrorAng[0])), u: '°' } : { v: '—', u: '' };
       case 'ray': return REF ? { v: String(Math.round(2 * mirrorAng[0])), u: '°' } : { v: '—', u: '' };
+      /* 投石岛（11）：挂点档 + 这台预计射程。按 E 之后屏幕得有个"我现在是哪一档"的落点，
+       * 否则玩家只能靠臂上的绳结位置去猜（体素尺寸下猜不准）。 */
+      case 'tier': {
+        var tm = trebCur;
+        return { v: tm ? ['近', '中', '远'][tm.sel] : '—', u: '' };
+      }
+      case 'range': {
+        var tr = trebCur;
+        return { v: tr ? trebShotDist(tr).toFixed(1) : '—', u: 'm' };
+      }
       default: return { v: '—', u: '' };
     }
   }
@@ -2960,6 +3191,11 @@
       if (event.code === 'KeyE') { heatAdd(1); return; }
       if (event.code === 'KeyR') { heatAdd(-1); return; }
     }
+    /* 投石岛（11）：E 换挂点（近/中/远），F 发射。 */
+    if (TREB && phase === 'playing' && !paused) {
+      if (event.code === 'KeyE') { trebCycle(); return; }
+      if (event.code === 'KeyF') { trebFire(); return; }
+    }
     if (phase === 'playing' && event.code === 'KeyP') { paused = !paused; showPause(); return; }
     if (KEYMAP[event.code]) { keys[KEYMAP[event.code]] = true; event.preventDefault(); }
     if (phase !== 'playing' && canRestart()) advance();
@@ -3239,6 +3475,10 @@
       } else if (HEAT) {
         /* 热岛（10）：杆长每帧跟煤量走，闸按"一束三根全进窗"才抬，闸开即灯亮。 */
         heatStep(dt);
+      } else if (TREB) {
+        /* 投石岛（11）：臂回落、弹丸走抛物线、落地判命中，灯按命中亮。 */
+        trebStep(dt);
+        trebApply();
       } else if (RIG) {
         /* 绳路岛（07）：走进不再"自动点亮"，而是"开始吊" —— 吊完才计数。
          * 这是这一关唯一的教学点：同一箱，绕得越多拉得越轻，但吊得越久。
@@ -3769,14 +4009,26 @@
        * 距离不前推（backK 恒 1）：实测拉到 0.93 之后两侧两束被裁出画，而"三束并肩"是这一关
        * 读得懂的前提 —— 广角要留着，主体小一点认，看不到左右两束才真没法玩。
        * 横屏不动 —— 16:9 一次能看全三层，跟随反而让人失去方位。 */
-      var backK = 1, followZ = 0;
+      var backK = 1, followZ = 0, followX = 0;
       if (asp < 1 && typeof hero !== 'undefined') {
-        followZ = clamp(hero.z - fz, -2.8, 2.8) * 0.62;
+        if (ISLAND.treb) {
+          /* 投石岛竖屏（D-158）：九台机器横跨 17.6 m，9:16 里怎么摆都塞不下 ——
+           * 塞得下也等于把机器缩成邮票。改成"跟着人走"：人在哪台，哪台和它正前方的
+           * 靶柱就框在画面中央；拉近到 0.74 倍距离，让兜、配重、靶柱都读得出来。 */
+          followX = clamp(hero.x - IC.focus[0], -7.6, 7.6) * 0.88;
+          followZ = clamp(hero.z - fz, -4.0, 3.2) * 0.80;
+          backK = 0.74;
+        } else {
+          followZ = clamp(hero.z - fz, -2.8, 2.8) * 0.62;
+        }
       }
       camera.fov = vUse;
       camera.updateProjectionMatrix();
-      focus.set(IC.focus[0], IC.focus[1], fz + followZ);
-      camera.position.set(focus.x + ox * backK, focus.y + IC.offset[1] * backK, focus.z + oz * backK);
+      focus.set(IC.focus[0] + followX, IC.focus[1] + (ISLAND.treb && asp < 1 ? 0.5 : 0), fz + followZ);
+      /* 竖屏再压一档俯角（D-158）：9:16 高画幅里 27° 俯角会把上下两截换成台面，
+       * 主体挤在中间三分之一。压到约 15° 之后机器与靶柱立起来占满竖幅。 */
+      var yK = (ISLAND.treb && asp < 1) ? 0.62 : 1;
+      camera.position.set(focus.x + ox * backK, focus.y + IC.offset[1] * backK * yK, focus.z + oz * backK);
       camera.lookAt(focus.x, focus.y + 0.4, focus.z);
       // 远海退进雾里，雾色与天空底色同值，看不出海天接缝。
       scene.fog.color.set(ISLAND.palette.skyBottom);
@@ -4043,6 +4295,10 @@
       return best;
     },
     act: function (name) {
+      if (TREB && (name === 'cycle' || name === 'fire')) {
+        if (name === 'cycle') trebCycle(); else trebFire();
+        return { ok: true, msg: trebMsgT > 0 ? trebMsg : '' };
+      }
       if (!HEAT) return { ok: false, why: 'no-heat' };
       if (name === 'pick' || name === 'dump') heatAdd(1);
       else if (name === 'retract') heatAdd(-1);
