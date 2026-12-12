@@ -773,6 +773,11 @@
    * 调的不是球、是水 —— 这就是 01-A-1 要教的那句话：浮起来不是箱子变轻，是水变重。 */
   /* 货舱岛（01-A-2）：同样的载重，箱体越大排水越多、越浮得住。
    * 玩家只选箱体档（九档体积），选对了箱子浮在吃水线上，灯亮。 */
+  /* 打捞岛（01-B-1）：浮筒打气 → 浮力涨 → 沉物被提起来。
+   * 和 18 关同样是浮力，但操作反了：那边是"让水变重"，这边是"让浮筒变大"。 */
+  var HOIST = (ISLAND && ISLAND.hoist) || null;
+  var hoistItems = [], hoistLit = 0, hoistHold = null;
+
   var CARGO = (ISLAND && ISLAND.cargo) || null;
   var cargoBoxes = [], cargoLit = 0, cargoFlip = 0;
 
@@ -809,6 +814,80 @@
     return Math.abs(nx.cfg.z - jumpStones[jumpIdx].cfg.z);
   }
 
+  function hoistNear() {
+    if (!HOIST) return null;
+    var best = null, bd = 3.0;
+    hoistItems.forEach(function (h) {
+      var dx = h.cfg.x - hero.x, dz = h.cfg.z - hero.z;
+      var dd = dx * dx + dz * dz;
+      if (dd < bd) { bd = dd; best = h; }
+    });
+    return best;
+  }
+  function hoistY(cfg) {
+    var f = (cfg.air || 0) * HOIST.fmax;
+    var lift = (f - cfg.w) * HOIST.k;
+    return -1.05 + Math.max(0, Math.min(HOIST.travel, lift));
+  }
+  function hoistBuild() {
+    if (!HOIST) return;
+    var blockG = new THREE.BoxGeometry(0.62, 0.62, 0.62);
+    var ballG = new THREE.SphereGeometry(0.26, 14, 10);
+    HOIST.items.forEach(function (b) {
+      var block = new THREE.Mesh(blockG, new THREE.MeshLambertMaterial({ color: '#5a5148' }));
+      block.position.set(b.x, -1.05, b.z);
+      scene.add(block);
+      var ball = new THREE.Mesh(ballG, new THREE.MeshLambertMaterial({ color: '#c8b06a' }));
+      ball.position.set(b.x, -0.55, b.z);
+      scene.add(ball);
+      var line = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.04),
+        new THREE.MeshLambertMaterial({ color: '#2f3a3e' }));
+      line.position.set(b.x, -0.80, b.z);
+      scene.add(line);
+      hoistItems.push({ cfg: b, block: block, ball: ball, line: line, air: 0, lit: false });
+    });
+  }
+  function hoistStep(dt) {
+    if (!HOIST) return;
+    var t = hoistHold || hoistNear();
+    if (t && !t.lit) t.air = Math.min(1, t.air + dt / HOIST.fillTime);
+    hoistItems.forEach(function (h) {
+      var y = hoistY({ air: h.air, w: h.cfg.w });
+      h.block.position.y = y;
+      h.ball.position.y = y + 0.52 + h.air * 0.18;
+      h.line.position.y = y + 0.26 + h.air * 0.09;
+      h.line.scale.y = 0.5 + h.air * 0.3;
+      var ok = Math.abs(y - HOIST.midY) <= HOIST.hitY;
+      if (ok && !h.lit) {
+        h.lit = true; hoistLit++; score = hoistLit;
+        h.ball.material.color.set('#ffe08a');
+        sfx('gate');
+        post({ type: 'state', phase: phase, score: score });
+      }
+    });
+  }
+  function hoistDown() { hoistHold = hoistNear(); }
+  function hoistUp() { hoistHold = null; }
+  window.__hoistSet = function (id, air) {
+    var h = null; hoistItems.forEach(function (x) { if (x.cfg.id === id) h = x; });
+    if (!h) return null;
+    h.air = Math.max(0, Math.min(1, air));
+    var y = hoistY({ air: h.air, w: h.cfg.w });
+    var ok = Math.abs(y - HOIST.midY) <= HOIST.hitY;
+    if (ok && !h.lit) { h.lit = true; hoistLit++; score = hoistLit; }
+    return { id: id, air: +h.air.toFixed(3), y: +y.toFixed(2), ok: ok, lit: hoistLit };
+  };
+  window.__hoistSolve = function () {
+    var n = 0;
+    for (var i = 0; i < HOIST.items.length; i++) {
+      var b = HOIST.items[i];
+      /* 反解：让 y = midY 的那一档气量 */
+      var air = (HOIST.midY + 1.05) / HOIST.k / HOIST.fmax + b.w / HOIST.fmax;
+      var r = window.__hoistSet(b.id, air);
+      if (r && r.ok) n++;
+    }
+    return { lit: n, total: HOIST.items.length };
+  };
   function cargoNear() {
     if (!CARGO) return null;
     var best = null, bd = 3.2;
@@ -1183,6 +1262,7 @@
   jumpBuild();
   buoyBuild();
   cargoBuild();
+  hoistBuild();
   raceBuild();
   window.__raceState = function () {
     return { idx: rivalIdx, t: +rivalT.toFixed(2), fly: !!rivalFly, lost: raceLost,
@@ -3381,6 +3461,9 @@
         return { v: ta == null ? '--' : String(ta), u: '°' };
       }
       case 'shots': return { v: String(trebShots), u: '发' };
+      /* 01-B-1（20）：手上这只浮筒的气量与沉物重量 */
+      case 'air': { var h1 = hoistNear() || hoistHold; return { v: h1 ? (h1.air * 100).toFixed(0) : '--', u: '%' }; }
+      case 'wt': { var h2 = hoistNear(); return { v: h2 ? h2.cfg.w.toFixed(1) : '--', u: 't' }; }
       /* 01-A-2（19）：手上这只箱子的体积与载重 */
       case 'boxv': { var c1 = cargoNear(); return { v: c1 ? cargoVol(c1).toFixed(2) : '--', u: 'm³' }; }
       case 'load': { var c2 = cargoNear(); return { v: c2 ? c2.cfg.m.toFixed(2) : '--', u: 't' }; }
@@ -4051,6 +4134,10 @@
         if (event.code === 'KeyE' || event.code === 'Space') { buoyDown(); event.preventDefault(); return; }
         return;
       }
+      if (HOIST) {
+        if (event.code === 'KeyE' || event.code === 'Space') { hoistDown(); event.preventDefault(); return; }
+        return;
+      }
       if (CARGO) {
         if (event.code === 'KeyE') { cargoCycle(); return; }
         return;
@@ -4064,6 +4151,7 @@
   });
   window.addEventListener('keyup', function (event) {
     if (BUOY && (event.code === 'Space' || event.code === 'KeyE')) buoyUp();
+    if (HOIST && (event.code === 'Space' || event.code === 'KeyE')) hoistUp();
     if (JUMP && (event.code === 'Space' || event.code === 'KeyE')) jumpUp();
     if (KEYMAP[event.code]) keys[KEYMAP[event.code]] = false;
   });
@@ -4351,6 +4439,9 @@
       } else if (BUOY) {
         /* 浮力岛（01）：按住加盐、松开回淡，盐水密度一变，九只球的悬浮高度跟着变。 */
         buoyStep(dt);
+      } else if (HOIST) {
+        /* 打捞岛（01-B-1）：按住往浮筒里打气，浮力涨到超过沉物重量，它才离底。 */
+        hoistStep(dt);
       } else if (CARGO) {
         /* 货舱岛（01-A-2）：只有选档，没有连续量 —— 选对箱体，箱子自己浮起来。 */
       } else if (TREB) {
