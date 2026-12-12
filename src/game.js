@@ -1034,28 +1034,54 @@
   }
   function cargoVol(c) { return CARGO.sizes[c.sel]; }
   function cargoFloats(c) { return c.cfg.m / cargoVol(c) <= CARGO.rho; }
+  /* 涨潮岛（01-A-3）：水位随时间上涨，箱子在被淹到之前必须选对体积，
+   * 一旦没顶就锁死，再改也来不及。 */
+  var tideY = -0.60, tideMesh = null;
+  window.__tideY = function () { return +tideY.toFixed(3); };
+  window.__tideStep = function (n) { cargoStep(n); return window.__tideY(); };
+  function cargoStep(dt) {
+    if (!CARGO || !CARGO.rise) return;
+    tideY += CARGO.rise * dt;
+    if (tideY > (CARGO.top || 0.95)) tideY = CARGO.top || 0.95;
+    if (tideMesh) tideMesh.position.y = tideY;
+    cargoBoxes.forEach(function (c) {
+      if (c.deadlineY !== undefined && !c.lit && !c.locked && tideY >= c.deadlineY) {
+        c.locked = true;
+        c.mesh.material.color.set('#2a2620');
+      }
+    });
+  }
   function cargoBuild() {
     if (!CARGO) return;
     var g = new THREE.BoxGeometry(1, 0.9, 1);
-    CARGO.boxes.forEach(function (b) {
+    CARGO.boxes.forEach(function (b, i) {
       var mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#7a6344' }));
-      mesh.position.set(b.x, CARGO.rho > 0 ? 0.35 : 0.35, b.z);
+      mesh.position.set(b.x, 0.35, b.z);
       scene.add(mesh);
-      cargoBoxes.push({ cfg: b, mesh: mesh, sel: 0, lit: false });
+      cargoBoxes.push({ cfg: b, mesh: mesh, sel: 0, lit: false,
+        deadlineY: CARGO.deadlines ? CARGO.deadlines[i] : undefined });
     });
     cargoApply();
+    /* 涨潮池的潮水用独立时钟推，不依赖主循环里的分派链（那条链在某些相里会被跳过）。 */
+    if (CARGO.rise) {
+      setInterval(function () {
+        if (phase !== 'playing' || paused) return;
+        cargoStep(0.05);
+        cargoApply();
+      }, 50);
+    }
   }
   function cargoApply() {
     if (!CARGO) return;
     cargoBoxes.forEach(function (c) {
       var side = Math.cbrt(cargoVol(c));
-      var ok = cargoFloats(c);
+      var ok = cargoFloats(c) && !c.locked;
       c.mesh.scale.set(side, side, side);
       /* 浮：吃水 60%，露一半在水面；沉：落到底 */
       c.mesh.position.y = ok ? 0.05 : -0.55;
       if (ok && !c.lit) { c.lit = true; cargoLit++; score = cargoLit; sfx('gate');
         post({ type: 'state', phase: phase, score: score }); }
-      c.mesh.material.color.set(ok ? '#8f7550' : '#4a4030');
+      if (!c.locked) c.mesh.material.color.set(ok ? '#8f7550' : '#4a4030');
     });
   }
   function cargoCycle() {
@@ -4596,7 +4622,7 @@
         /* 渡口筏（01-C-1）：每只筏配一只货，吃水正好压到线。 */
         raftStep(dt);
       } else if (CARGO) {
-        /* 货舱岛（01-A-2）：只有选档，没有连续量 —— 选对箱体，箱子自己浮起来。 */
+        /* 货舱岛（01-A-2）静态；涨潮池（01-A-3）的潮水由 cargoBuild 里的独立时钟推。 */
       } else if (TREB) {
         /* 投石岛（11）：臂回落、弹丸走抛物线、落地判命中，灯按命中亮。 */
         trebStep(dt);

@@ -854,5 +854,47 @@ window.ISLAND_INDEX = [
     "file": "src/islands/24.js",
     "hideWalk": true,
     "like": "像装船配平：一边重了就翻"
+  },
+  {
+    "id": "25",
+    "n": 25,
+    "name": "涨潮池",
+    "line": "潮水不等人，淹到之前得把箱子调够。",
+    "timeout": 90,
+    "rule": "水位在涨。走到一只箱子旁按 E 换体积，让密度压到 0.95 以下；晚一步它就被水淹了。",
+    "goal": "<b>每只箱子都有自己的死线</b>——先淹的那几只，得先处理。",
+    "readouts": [
+      {
+        "key": "lamp",
+        "label": "灯",
+        "unit": "",
+        "min": 0,
+        "max": 9
+      },
+      {
+        "key": "boxv",
+        "label": "箱体",
+        "unit": "m³",
+        "min": 0,
+        "max": 1
+      },
+      {
+        "key": "load",
+        "label": "载重",
+        "unit": "t",
+        "min": 0,
+        "max": 1
+      },
+      {
+        "key": "tide",
+        "label": "水位",
+        "unit": "m",
+        "min": -1,
+        "max": 1
+      }
+    ],
+    "file": "src/islands/25.js",
+    "hideWalk": true,
+    "like": "像赶潮修船：潮一上来，慢一步就沉一条"
   }
 ];
