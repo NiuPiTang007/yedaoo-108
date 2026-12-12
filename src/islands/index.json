@@ -481,6 +481,41 @@
    "file": "src/islands/14.js",
    "hideWalk": true,
    "like": "像真实的罚球线：篮子挂高一点，答案就换一个"
+  },
+  {
+   "id": "15",
+   "n": 15,
+   "name": "两倍角",
+   "line": "同一个落点有两条弧，能不能用要看中间挡没挡。",
+   "timeout": 90,
+   "rule": "力度固定、只有角度能动——可每只筐有两个解；横梁在那儿，低弧撞、高弧过。",
+   "goal": "同一个落点，<b>低平一条、高抛一条</b>——横梁在那儿，只有一条走得通。",
+   "readouts": [
+    {
+     "key": "lamp",
+     "label": "筐",
+     "unit": "",
+     "min": 0,
+     "max": 9
+    },
+    {
+     "key": "angle",
+     "label": "出手角",
+     "unit": "°",
+     "min": 20,
+     "max": 70
+    },
+    {
+     "key": "shots",
+     "label": "已投",
+     "unit": "发",
+     "min": 0,
+     "max": 30
+    }
+   ],
+   "file": "src/islands/15.js",
+   "hideWalk": true,
+   "like": "像真正的投篮：平着送进去，还是砸下来"
   }
  ]
 }

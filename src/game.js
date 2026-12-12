@@ -1162,6 +1162,22 @@
         flash.scale.set(1.6, 1.6, 1);
         flash.position.set(mm.target.x, hY + 0.50, mm.target.z);
         scene.add(flash);
+        /* 横梁：筐前 1.5 m 一道，低弧撞、高弧过 */
+        if (mm.beam) {
+          var bz = mm.target.z + mm.beam.back;
+          var by = y0 + mm.beam.h;
+          var mBeam = new THREE.MeshLambertMaterial({ color: '#8a6a48' });
+          var bar = new THREE.Mesh(box, mBeam);
+          bar.scale.set(1.10, 0.10, 0.10);
+          bar.position.set(mm.target.x, by, bz);
+          scene.add(bar);
+          [-0.52, 0.52].forEach(function (dx) {
+            var leg = new THREE.Mesh(box, mStan);
+            leg.scale.set(0.10, mm.beam.h, 0.10);
+            leg.position.set(mm.target.x + dx, y0 + mm.beam.h * 0.5, bz);
+            scene.add(leg);
+          });
+        }
         trebMach.push({
           cfg: mm, pivot: pivot, stone: stone, fly: fly, tgt: ring, ring: ring, flash: flash,
           sel: 0, lit: false, swing: 0, flashT: 0
@@ -1373,6 +1389,20 @@
     var err = Math.abs(F.vx * F.T - F.t.cfg.dist);
     F.t.fly.visible = false;
     F.t.stone.visible = true;
+    /* 横梁：球经过梁所在那条线时的高度够不够。低弧会撞，高弧能过 —— 这是 02-A-2 的全部。 */
+    var hitBeam = false, yBeam = 99;
+    if (F.t.cfg.beam) {
+      var tb = (F.t.cfg.dist - F.t.cfg.beam.back) / F.vx;
+      yBeam = F.y0 + F.vy * tb - 0.5 * (TREB.g || 9.8) * tb * tb;
+      if (yBeam < TREB_DECKY + F.t.cfg.beam.h) hitBeam = true;
+    }
+    if (hitBeam) {
+      blip(150, 0.14, 'sawtooth', 0.05, 110);
+      trebToast('擦到横梁了（梁高 ' + F.t.cfg.beam.h.toFixed(2) + ' m）—— 换高弧');
+      trebFly = null;
+      post({ type: 'state', phase: phase, score: score });
+      return;
+    }
     if (err <= TREB.hitR) {
       F.t.lit = true;
       F.t.flashT = 0.60;
@@ -1429,7 +1459,15 @@
     trebMach.forEach(function (x) { if (x.cfg.id === id) t = x; });
     if (!t) return null;
     var d = trebShotDist(t), err = Math.abs(d - t.cfg.dist);
-    if (err <= TREB.hitR) t.lit = true;
+    var beamHit = false;
+    if (t.cfg.beam) {
+      var th2 = TREB.angles[t.sel] * Math.PI / 180;
+      var vx2 = TREB.v0 * Math.cos(th2), vy2 = TREB.v0 * Math.sin(th2);
+      var tb2 = (t.cfg.dist - t.cfg.beam.back) / vx2;
+      var yb2 = TREB.releaseY + vy2 * tb2 - 0.5 * (TREB.g || 9.8) * tb2 * tb2;
+      if (yb2 < TREB_DECKY + t.cfg.beam.h) beamHit = true;
+    }
+    if (err <= TREB.hitR && !beamHit) t.lit = true;
     trebApply();
     return { id: id, sel: t.sel, shot: d, dist: t.cfg.dist, err: err, lit: t.lit, score: score };
   };
