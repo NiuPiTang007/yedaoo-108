@@ -1,0 +1,43 @@
+{
+ "_note": "开源版只收录第 10 关。原项目共 12 座岛 × 9 灯 = 108 关，其余关卡未公开。本清单是入口页与关卡配置的单一数据源：每条 timeout 必须与 src/islands/<id>.js 里的 layout.timeout 一致，否则 build.mjs 直接失败。",
+ "_ui_note": "界面契约（rule / goal / readouts / band）：build.mjs 把当前岛那一条注入游戏页的 window.ISLAND_UI，共享 HUD 只认 key 不认词。rule 是标题卡正文，goal 是屏幕顶部目标句（可用 <b> 高亮数值），readouts 是本岛两项机制读数（引擎必须能给出真值，见 src/game.js 的 readoutValue），band 是右侧竖直目标带。少任何一项，build.mjs --check 直接构建失败并指出是哪座岛。",
+ "islands": [
+  {
+   "id": "10",
+   "n": 10,
+   "name": "热怎么顶起东西",
+   "line": "同样一把火，铁胀得少、铝胀得多——材质才是那个决定性的数字。",
+   "timeout": 48,
+   "rule": "九根杆压在九道石闸下。加煤到杆里，杆受热变长，胀到 <b>2.40–3.45 mm</b> 才能顶开闸；加过头，杆就顶弯了。总共只有 <b>十八盆</b>煤。",
+   "goal": "九根杆三档料——铁要 <b>三盆</b>、铜要 <b>两盆</b>、铝要 <b>一盆</b>，<b>十八盆</b>正好顶开九道闸。",
+   "readouts": [
+    {
+     "key": "coal",
+     "label": "煤",
+     "unit": "盆",
+     "min": 0,
+     "max": 18
+    },
+    {
+     "key": "dl",
+     "label": "胀",
+     "unit": "mm",
+     "min": 0,
+     "max": 8
+    },
+    {
+     "key": "carry",
+     "label": "手上",
+     "unit": "盆",
+     "min": 0,
+     "max": 3
+    }
+   ],
+   "band": {
+    "key": "coal",
+    "label": "煤"
+   },
+   "file": "src/islands/10.js"
+  }
+ ]
+}

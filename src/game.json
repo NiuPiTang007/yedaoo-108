@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "template": "voxel",
+  "title": "Lantern Isle",
+  "runtime": ["three"],
+  "slots_note": "槽位全部走程序化体素（美术层硬规矩：无贴图 / 无 PBR）。custom 一律 false，引擎据此走体素分支而非贴图分支。slots 本身必须保留：src/game.js:2313 用它决定要不要给该槽位渲染模型预览图。",
+  "slots": {
+    "hero":       { "label": "Hero",   "size": [256, 256], "transparent": true,  "custom": false },
+    "enemy":      { "label": "Enemy",  "size": [256, 256], "transparent": true,  "custom": false },
+    "pickup":     { "label": "Pickup", "size": [256, 256], "transparent": true,  "custom": false },
+    "background": { "label": "Ground", "size": [512, 512], "transparent": false, "custom": false, "tile": true, "texture": true }
+  },
+  "rules": {
+    "duration": 60,
+    "hearts": 3,
+    "heroSpeed": 6.5,
+    "enemySpeed": 2.6,
+    "enemySpeedGrowth": 0.05,
+    "enemySpawnEvery": 5,
+    "maxEnemies": 6,
+    "maxPickups": 6,
+    "heroSize": 1.9,
+    "enemySize": 1.7,
+    "pickupSize": 1.3,
+    "shield": { "enabled": true, "every": 5, "seconds": 4 },
+    "worldSize": 34,
+    "seed": 7,
+    "palette": {
+      "skyTop": "#0f1e36",
+      "skyBottom": "#22385a",
+      "fog": "#2a3358",
+      "grass": "#2f434e",
+      "dirt": "#8d7256",
+      "sand": "#b39770",
+      "water": "#1d4f6b",
+      "accent": "#ffc463",
+      "stoneWet": "#2f434e",
+      "stoneDry": "#8d7256",
+      "stoneLit": "#b39770"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+# 系统垃圾
+.DS_Store
+Thumbs.db
+
+# 依赖（本项目构建零依赖，正常不会产生）
+node_modules/
+
+# 构建与验收的临时产物
+/tmp/
+qa-*.json
+*.log
+
+# 视频/大图不进版本库
+*.mp4
+*.mov
+夜岛.index.js
