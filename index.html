@@ -1,147 +1,1407 @@
 <!doctype html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>夜岛·一百零八盏灯</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>夜岛：一百零八盏灯</title>
 <style>
   :root{
-    --ink:#0a1322;
-    --sky1:#0b1729;
-    --sky2:#1d2f47;
-    --lamp:#ffc463;
-    --warm:#ffd89a;
-    --paper:#2a1e14;
-    --wood:#5a4630;
-    --text:#dfe6f5;
-    --dim:#7f8ba6;
+    --bg:#05080f; --deep:#081422; --water:#0a1c2c;
+    --ink:#e6ecf7; --muted:#7d8aa6; --dim:#3a4a66;
+    --warm:#ffc06a; --warm-hot:#ffe2b0; --warm-dim:#8a5a2a;
+    --line:#1d2a42; --panel:rgba(8,15,26,.86);
   }
   *{box-sizing:border-box}
-  html,body{height:100%;margin:0}
-  body{
-    background:
-      radial-gradient(120% 60% at 50% 118%, #1b4a64 0%, rgba(27,74,100,0) 62%),
-      radial-gradient(38% 26% at 50% 6%, rgba(226,236,255,.16) 0%, rgba(226,236,255,0) 70%),
-      linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 78%, #16263a 100%);
-    color:var(--text);
-    font-family:"Songti SC","STSong",Georgia,serif;
-    display:flex;flex-direction:column;align-items:center;
-    padding:clamp(76px,13vh,132px) 20px 40px;
-    min-height:100%;
-    overflow-x:hidden;
-  }
-  /* 月亮 */
-  body::before{
-    content:"";position:fixed;left:50%;top:-3vh;width:min(26vw,116px);aspect-ratio:1;
-    transform:translateX(-50%);border-radius:50%;
-    background:radial-gradient(circle at 42% 38%, #fdfaf0 0%, #e8e3d2 52%, #c9c4b2 100%);
-    box-shadow:0 0 60px 22px rgba(226,236,255,.16), 0 0 140px 60px rgba(159,196,255,.07);
-    opacity:.9;pointer-events:none;
-  }
-  /* 星 */
-  body::after{
-    content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
-    background-image:
-      radial-gradient(1.4px 1.4px at 12% 18%, #fff, transparent),
-      radial-gradient(1.2px 1.2px at 78% 12%, #e8f0ff, transparent),
-      radial-gradient(1px 1px at 33% 30%, #fff, transparent),
-      radial-gradient(1.3px 1.3px at 64% 26%, #dce9ff, transparent),
-      radial-gradient(1px 1px at 88% 34%, #fff, transparent),
-      radial-gradient(1.1px 1.1px at 22% 44%, #cfe0ff, transparent);
-  }
-  header{position:relative;z-index:2;text-align:center;margin-bottom:clamp(18px,4vh,36px)}
-  .kicker{font-size:13px;letter-spacing:.34em;color:var(--dim);margin-bottom:10px}
-  h1{
-    margin:0;font-size:clamp(26px,7vw,38px);font-weight:600;letter-spacing:.06em;
-    color:#f2f6ff;text-shadow:0 0 26px rgba(255,196,99,.22);
-  }
-  .sub{margin:12px 0 0;font-size:14px;color:var(--dim);letter-spacing:.06em}
-  .sub b{color:var(--warm);font-weight:600}
+  html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+    background:radial-gradient(120% 80% at 50% 32%,rgba(20,44,72,.35),transparent 62%),
+               radial-gradient(90% 60% at 50% 108%,rgba(10,40,62,.55),transparent 70%)}
+  #sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+  body.free{ --warm:#a9cbe6; --warm-hot:#e8f3ff; --warm-dim:#3f5f7d; }
+  .vignette{position:fixed;inset:0;z-index:2;pointer-events:none;
+    background:radial-gradient(75% 70% at 50% 46%,transparent 55%,rgba(2,5,10,.62) 100%)}
 
-  .route{
-    position:relative;z-index:2;display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:clamp(10px,2.4vw,24px);width:min(760px,100%);margin-top:8px;
-  }
-  @media (max-width:620px){
-    .route{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;width:min(400px,100%)}
-  }
-  .lamp{
-    position:relative;display:flex;flex-direction:column;align-items:center;
-    text-decoration:none;color:inherit;padding:0 0 6px;
-    transition:transform .18s ease;
-  }
-  .lamp:hover{transform:translateY(-4px)}
-  .lamp:hover .body{box-shadow:inset 0 0 26px rgba(255,210,130,.62), 0 0 40px rgba(255,190,90,.4)}
-  .lamp:active{transform:translateY(-1px) scale(.99)}
-  /* 灯笼本体 */
-  .body{
-    position:relative;width:100%;aspect-ratio:2/3;max-width:120px;
-    border-radius:6px;
-    background:linear-gradient(180deg,#45311f 0%,#5a3f22 14%,#7a552b 50%,#5a3f22 86%,#3a2a1c 100%);
-    border:1.5px solid #6b5438;
-    box-shadow:inset 0 0 22px rgba(255,196,110,.5), 0 0 26px rgba(255,180,80,.2);
-    display:flex;align-items:center;justify-content:center;
-    overflow:hidden;
-  }
-  .body::before{ /* 灯芯 */
-    content:"";position:absolute;inset:12% 16%;
-    background:radial-gradient(circle at 50% 45%, #fffdf0 0%, #ffe0a2 34%, var(--lamp) 58%, rgba(255,196,99,.2) 84%, transparent 100%);
-    filter:blur(.3px);opacity:.97;
-  }
-  .body::after{ /* 竖棂 */
-    content:"";position:absolute;inset:0;
-    background:repeating-linear-gradient(90deg, rgba(20,12,6,.55) 0 2px, transparent 2px 18%);
-    opacity:.7;
-  }
-  .cap{position:absolute;left:-4px;right:-4px;height:9px;background:linear-gradient(180deg,#6b5438,#3a2a1c);border-radius:2px}
-  .cap.t{top:-9px}.cap.b{bottom:-9px}
-  .num{
-    position:relative;z-index:2;font-size:clamp(20px,5.2vw,26px);font-weight:700;
-    color:#3a2410;text-shadow:0 1px 0 rgba(255,240,210,.55);
-    font-family:ui-monospace,Menlo,monospace;letter-spacing:.02em;
-  }
-  .name{margin-top:16px;font-size:clamp(14px,3.6vw,16px);letter-spacing:.08em;color:#e9effc}
-  .tag{margin-top:6px;font-size:11.5px;color:var(--dim);letter-spacing:.05em;text-align:center;line-height:1.5;min-height:2.6em}
-  .lamp.dim .body{filter:saturate(.25) brightness(.62)}
-  .lamp.dim .num{color:#4a3a28}
+  /* ---------- 层 ---------- */
+  .layer{position:fixed;inset:0;z-index:3;transition:opacity .45s ease,transform .55s cubic-bezier(.22,.8,.24,1)}
+  #world.away{opacity:0;transform:scale(1.12);pointer-events:none}
+  #island{opacity:0;transform:translateY(24px) scale(.985);pointer-events:none;z-index:4}
+  #island.show{opacity:1;transform:none;pointer-events:auto}
 
-  footer{position:relative;z-index:2;margin-top:clamp(28px,6vh,56px);text-align:center;font-size:12px;color:#5f6b83;line-height:1.9}
-  footer a{color:#8fa2c4;text-decoration:none;border-bottom:1px solid rgba(143,162,196,.3)}
+  /* ---------- 世界 ---------- */
+  #worldSvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .topbar{position:absolute;left:0;right:0;top:0;padding:26px 34px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+  .brand h1{margin:0;font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:.34em;font-weight:600;
+    text-shadow:0 0 30px rgba(255,184,94,.22)}
+  .brand p{margin:7px 0 0;font-size:10px;letter-spacing:.42em;color:var(--muted)}
+  .counter{text-align:right}
+  .counter b{font-family:"Songti SC",serif;font-size:30px;font-weight:600;color:var(--warm-hot);letter-spacing:.04em;
+    font-variant-numeric:tabular-nums;text-shadow:0 0 24px rgba(255,184,94,.35)}
+  .counter span{font-size:11px;color:var(--muted);letter-spacing:.22em}
+  .counter small{display:block;margin-top:5px;font-size:10px;color:#5d6d8b;letter-spacing:.2em}
+  .counter small.built{color:#6f7f9c;letter-spacing:.14em}
+  .foot{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:11px;color:#5f6f8c;letter-spacing:.18em;pointer-events:none}
+  .foot em{font-style:normal;color:#8a97b0}
+
+  .island{cursor:pointer}
+  .island .blob{fill:url(#blobFill);stroke:#22344f;stroke-width:1.2;transition:fill .3s,stroke .3s,filter .3s}
+  .island .hit{fill:transparent}
+  .island:hover .blob{stroke:#3d5a80}
+  .island.locked .blob{fill:url(#blobLocked)}
+  .island.locked .label{opacity:.5}
+  .island .label{font-size:13px;letter-spacing:.16em;fill:#c3cee0;text-anchor:middle;transition:fill .25s}
+  .island .sub{font-size:9px;letter-spacing:.12em;fill:#5d6d8b;text-anchor:middle}
+  .island:hover .label{fill:#ffe2b0}
+  .island .glow{fill:url(#islandGlow);opacity:0;transition:opacity .4s}
+  .island.has-lit .glow{opacity:.26}
+  .island.done .glow{opacity:.38}
+  .island.done .blob{stroke:#8a5f28;stroke-width:1.5}
+  .island.done .lamp-dot.lit{fill:#ffd79a}
+  .island.done .sub{fill:#c08a46}
+  .island.now .blob{stroke:#6b4a22;stroke-width:1.6}
+  .island.now .label{fill:#ffe2b0}
+  .island.now .sub{fill:#c08a46}
+  .lamp-dot{transition:fill .3s,opacity .3s}
+  .lamp-dot.lit{fill:var(--warm-hot)}
+  .lamp-dot.next{fill:var(--warm)}
+  .lamp-dot.locked{fill:#2a3a55}
+  /* 世界图上的施工木牌 */
+  .sign-plank{fill:#221a10;stroke:#8a5f28;stroke-width:1;stroke-opacity:.9}
+  .sign-txt{font-size:9px;letter-spacing:.2em;fill:#c08a46;text-anchor:middle}
+  .sign-post{stroke:#6b4a2c;stroke-width:1.4;stroke-opacity:.9}
+  .lamp.ped .pedbase{fill:#20242c;stroke:#4c4436;stroke-width:1}
+  .lamp.ped .pedslab{fill:#2a2721;stroke:#5a5040;stroke-width:.9}
+  .lamp.ped .pedsocket{fill:none;stroke:#5c5748;stroke-width:1;stroke-dasharray:3 3.4;stroke-opacity:.6}
+  .lamp.ped .pedseam{stroke:#3c372e;stroke-width:.8;stroke-opacity:.9}
+  .lamp.ped .cap{opacity:.5;fill:#7c8598}
+  .lamp.ped .num{opacity:.45;fill:#7c8598}
+  .lamp.legacy .ring{stroke-dasharray:4 4;opacity:.6}
+  .lamp.legacy .core{opacity:.5}
+  .lamp.legacy .halo{opacity:.18}
+  .hub-label{font-family:"Songti SC",serif;font-size:22px;letter-spacing:.32em;fill:#ffe2b0;text-anchor:middle}
+  .hub-sub{font-size:9px;letter-spacing:.34em;fill:#7d8aa6;text-anchor:middle}
+
+  /* ---------- 岛内 ---------- */
+  #islandSvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .iback{position:absolute;left:26px;top:24px;z-index:6;display:flex;align-items:center;gap:8px;
+    background:transparent;border:1px solid var(--line);color:#a9b6cc;border-radius:999px;
+    padding:9px 16px 9px 12px;font:inherit;font-size:12px;letter-spacing:.1em;cursor:pointer;min-height:44px}
+  .iback:hover{border-color:#3d5a80;color:#e6ecf7}
+  .ihead{position:absolute;left:34px;top:86px;z-index:5;pointer-events:none}
+  .ihead .k{font-size:10px;letter-spacing:.3em;color:#6d7c99}
+  .ihead h2{margin:6px 0 2px;font-family:"Songti SC",serif;font-size:38px;letter-spacing:.16em;font-weight:600;
+    text-shadow:0 0 34px rgba(255,184,94,.18)}
+  .ihead .theme{font-size:12px;color:var(--muted);letter-spacing:.2em}
+  .ihead .prog{margin-top:12px;display:flex;align-items:center;gap:10px}
+  .ihead .bar{width:180px;height:3px;background:#1a2740;border-radius:2px;overflow:hidden}
+  .ihead .bar i{display:block;height:100%;background:linear-gradient(90deg,#c98a3f,#ffcf8a);width:0;transition:width .5s}
+  .ihead .prog span{font-size:11px;color:#9aa7bf;letter-spacing:.14em;font-variant-numeric:tabular-nums}
+  .ihead .linkold{pointer-events:auto;margin-top:10px;display:none;font:inherit;font-size:11px;letter-spacing:.14em;
+    color:#9d8f7a;background:none;border:1px dashed rgba(157,143,122,.45);border-radius:999px;padding:6px 13px;cursor:pointer;
+    transition:color .25s,border-color .25s}
+  .ihead .linkold:hover{color:#e6d3b0;border-color:rgba(230,211,176,.7)}
+  .ihead .boss{pointer-events:auto;margin-top:16px;display:none;align-items:center;gap:8px;font:inherit;
+    font-size:11px;letter-spacing:.16em;color:#ffd08a;background:rgba(255,184,94,.08);
+    border:1px solid rgba(255,184,94,.42);border-radius:22px;padding:8px 15px;cursor:pointer;
+    transition:background .2s,border-color .2s}
+  .ihead .boss:hover{background:rgba(255,184,94,.16);border-color:rgba(255,184,94,.7)}
+  .ihead .boss.show{display:inline-flex}
+
+  .lamp{cursor:pointer;outline:none}
+  .lamp:focus-visible .core{stroke:#fff;stroke-width:1.6}
+  .lamp .halo{opacity:0;transition:opacity .35s}
+  .lamp.lit .halo{opacity:.85}
+  .lamp .core{fill:#2a3a55;transition:fill .3s}
+  .lamp.lit .core{fill:var(--warm-hot)}
+  .lamp.next .core{fill:var(--warm)}
+  .lamp.open .core{fill:#a67b45}
+  .lamp.open .ring{opacity:.65;stroke:#c08a46}
+  .lamp.open .halo{opacity:.2}
+  .lamp.open .num{fill:#c9b089}
+  .lamp.open .cap{fill:#c3b39a}
+  .lamp.next .num{fill:#ffe2b0}
+  .lamp.next .cap{fill:#e2cfb2}
+  .lamp.sel .core{fill:var(--warm-hot);stroke:var(--warm);stroke-width:1.4}
+  .lamp.sel .halo{opacity:.55}
+  .lamp.sel .cap{fill:#fff}
+  .lamp.locked{cursor:not-allowed}
+  .lamp .num{font-size:11px;letter-spacing:.06em;fill:#6d7c99;text-anchor:middle;font-variant-numeric:tabular-nums}
+  .lamp.lit .num{fill:#ffe2b0}
+  .lamp .cap{font-size:11px;letter-spacing:.06em;fill:#8b98b1;text-anchor:middle}
+  .lamp.lit .cap{fill:#d8c4a6}
+  .lamp:hover .cap{fill:#fff}
+  .lamp .ring{fill:none;stroke:var(--warm);stroke-width:1;opacity:0}
+  .lamp.next .ring{opacity:.75;animation:pulse 2.2s ease-out infinite}
+  .lamp .hit{fill:transparent}
+  @keyframes pulse{0%{r:14;opacity:.7}70%{r:34;opacity:0}100%{r:34;opacity:0}}
+  .trail{fill:none;stroke:#2a3a55;stroke-width:1.4;stroke-dasharray:3 7;stroke-linecap:round}
+  .trail.lit{stroke:url(#trailGrad);stroke-width:2.4;stroke-dasharray:none;opacity:.95}
+  .lamp .post{stroke:#31465f;stroke-width:1;opacity:.75}
+  .lamp.lit .post{stroke:#8a5a2a}
+  .lead{fill:none;stroke:#ffb85e;stroke-width:9;stroke-linecap:round;opacity:.16;filter:url(#soft)}
+  .lamp.flash .halo{animation:flash 1.6s ease-out 2}
+  @keyframes flash{0%{opacity:0}20%{opacity:1}100%{opacity:.85}}
+
+  .info{position:absolute;right:0;top:0;bottom:0;z-index:5;width:min(420px,36vw);
+    padding:0 34px 40px;display:flex;flex-direction:column;justify-content:flex-end;gap:0;
+    background:linear-gradient(90deg,rgba(5,10,17,0),rgba(5,10,17,.86) 34%,rgba(5,10,17,.96));
+    transform:translateX(28px);opacity:0;pointer-events:none;
+    transition:transform .38s cubic-bezier(.22,.8,.24,1),opacity .3s}
+  .info.show{transform:none;opacity:1;pointer-events:auto}
+  .info .t{display:flex;align-items:baseline;gap:10px}
+  .info .id{font-size:10px;letter-spacing:.22em;color:#6d7c99}
+  .info h3{margin:8px 0 0;font-family:"Songti SC",serif;font-size:27px;font-weight:600;letter-spacing:.08em;line-height:1.25}
+  .info .law{margin:10px 0 0;font-size:11px;color:#8f9cb6;letter-spacing:.1em}
+  .info .verdict{margin:14px 0 0;font-size:15px;line-height:1.8;color:#dfe6f5}
+  .info .verdict b{color:var(--warm)}
+  .info .meta{margin:16px 0 0;font-size:11px;color:#7d8aa6;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+  .info .row{margin-top:20px;display:flex;align-items:center;gap:12px}
+  .info button{font:inherit;font-size:13px;letter-spacing:.14em;padding:0 26px;min-height:48px;border-radius:10px;cursor:pointer;
+    border:1px solid #3a2a16;background:linear-gradient(180deg,#ffd08c,#eda64a);color:#2a1a08;font-weight:600}
+  body.free .info button{background:linear-gradient(180deg,#e3f0fb,#b7d2e8);border-color:#2f4a63;color:#0f1922}
+  .info button:disabled{background:#121d2e;border-color:#1f2c44;color:#5d6d8b;cursor:not-allowed;font-weight:400}
+  .info .state{font-size:11px;color:#6d7c99;letter-spacing:.08em}
+
+  /* 继续直落 */
+  .cont{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);z-index:6;
+    display:flex;align-items:center;gap:12px;padding:0 26px;height:52px;border-radius:999px;
+    border:1px solid #4a3418;background:linear-gradient(180deg,#ffd894,#e8a34a);color:#241505;
+    font:inherit;font-size:14px;font-weight:600;letter-spacing:.06em;cursor:pointer;
+    box-shadow:0 12px 44px rgba(255,170,80,.20);transition:.2s}
+  .cont:hover{filter:brightness(1.06);transform:translateX(-50%) translateY(-1px)}
+  body.gating .cont,body.gating .foot{opacity:0;pointer-events:none;transition:opacity .3s}
+  .cont small{font-weight:400;font-size:11px;opacity:.7;letter-spacing:.1em}
+  body.free .cont{border-color:#3d576f;background:linear-gradient(180deg,#dbeaf7,#a8c8e0);color:#141d27;
+    box-shadow:0 12px 44px rgba(170,205,235,.18)}
+
+  /* 模式开关 */
+  .modebtn{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 13px;margin-top:10px;
+    border-radius:999px;border:1px solid #2a3a55;background:rgba(10,18,30,.66);color:#9aa7bf;
+    font:inherit;font-size:11px;letter-spacing:.16em;cursor:pointer;transition:.2s}
+  .modebtn:hover{border-color:#47617f;color:#e6ecf7}
+  .modebtn i{width:6px;height:6px;border-radius:50%;background:var(--warm);display:block}
+
+  /* 开场：选模式 */
+  #gate{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(58% 50% at 50% 44%,rgba(6,12,20,.30),rgba(3,6,11,.90) 72%,rgba(2,4,8,.96));
+    backdrop-filter:blur(1.5px);
+    transition:opacity .55s ease}
+  #gate.hide{opacity:0;pointer-events:none}
+  #gate::before{content:"";position:absolute;left:50%;top:38%;width:520px;height:360px;transform:translate(-50%,-50%);
+    background:radial-gradient(50% 50% at 50% 50%,rgba(255,184,94,.16),rgba(255,184,94,0) 70%);pointer-events:none}
+  .gate-t{position:relative;font-family:"Songti SC",serif;font-size:46px;letter-spacing:.44em;text-indent:.44em;font-weight:600;
+    text-shadow:0 0 46px rgba(255,184,94,.26)}
+  .gate-s{margin:12px 0 38px;font-size:11px;letter-spacing:.36em;color:#7d8aa6}
+  .gate-row{display:flex;gap:18px}
+  .gate-card{width:248px;padding:24px 22px 22px;border-radius:16px;border:1px solid #22314a;
+    background:rgba(10,17,28,.82);text-align:left;cursor:pointer;color:#e6ecf7;font:inherit;transition:.24s}
+  .gate-card:hover{border-color:#d7a35c;transform:translateY(-3px);background:rgba(14,23,37,.9)}
+  .gate-card.free:hover{border-color:#8fb6d4}
+  .gate-card .tag{font-size:10px;letter-spacing:.24em;color:#6d7c99}
+  .gate-card h4{margin:10px 0 8px;font-family:"Songti SC",serif;font-size:22px;letter-spacing:.12em;font-weight:600}
+  .gate-card p{margin:0;font-size:12px;line-height:1.8;color:#8f9cb6}
+  .gate-card i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffc06a;margin-right:7px}
+  .gate-card.free i{background:#cfe0f5}
+
+  /* 片头：四秒，纯矢量，零素材 */
+  #intro{position:fixed;inset:0;z-index:60;background:#04070d;overflow:hidden;
+    transition:opacity .7s ease;cursor:pointer}
+  #intro.out{opacity:0;pointer-events:none}
+  #intro svg{position:absolute;left:-5%;top:-5%;width:110%;height:110%;
+    transform-origin:50% 58%;animation:introPush 4.4s cubic-bezier(.22,.55,.28,1) forwards}
+  @keyframes introPush{from{transform:scale(1)}to{transform:scale(1.06)}}
+  #intro .sky{opacity:0;transition:opacity 1.1s ease}
+  #intro.on .sky{opacity:1}
+  #intro .isle{opacity:0;transform:translateY(7px);transition:opacity 1s ease,transform 1.2s ease}
+  #intro .isle.on{opacity:1;transform:none}
+  #intro .lamp{opacity:0;transition:opacity .36s ease}
+  #intro .lamp.on{opacity:1}
+  #intro .spill{opacity:0;transition:opacity .9s ease}
+  #intro .spill.on{opacity:.85}
+  #intro .skip{position:absolute;left:0;right:0;bottom:44px;text-align:center;
+    font-size:10px;letter-spacing:.34em;color:#3f4c66;opacity:0;transition:opacity .8s ease 1s}
+  #intro.on .skip{opacity:1}
+  body.introing{overflow:hidden}
+  #intro.noanim,#intro.noanim *{transition:none!important;animation:none!important}
+
+  .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,10px);z-index:20;opacity:0;pointer-events:none;
+    background:rgba(10,18,30,.94);border:1px solid #2a3a5a;border-radius:999px;padding:10px 20px;
+    font-size:12px;letter-spacing:.08em;color:#cdd6e6;transition:.3s}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- 手机：岛卡列表 ---------- */
+  .mhead{display:none;position:absolute;left:0;right:0;top:0;z-index:5;padding:18px 18px 10px;
+    background:linear-gradient(180deg,rgba(4,7,13,.92),rgba(4,7,13,0));align-items:baseline;gap:10px}
+  .mhead h1{margin:0;font-family:"Songti SC",serif;font-size:19px;letter-spacing:.28em;font-weight:600}
+  .mhead b{margin-left:auto;font-family:"Songti SC",serif;font-size:17px;color:var(--warm-hot);font-variant-numeric:tabular-nums}
+  .mhead span{font-size:10px;color:var(--muted);letter-spacing:.1em}
+  .mgrid{display:none;position:absolute;inset:0;overflow-y:auto;padding:96px 16px 80px;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:110px}
+  .mcard{position:relative;display:flex;align-items:center;gap:12px;padding:14px 14px;margin:0 0 10px;
+    background:linear-gradient(180deg,rgba(13,22,38,.92),rgba(8,14,24,.94));border:1px solid #1e2c46;border-radius:14px}
+  .mcard.locked{opacity:.55}
+  .mcard .mi{width:30px;font-size:11px;letter-spacing:.1em;color:#6d7c99;font-variant-numeric:tabular-nums}
+  .mcard .mn{font-family:"Songti SC",serif;font-size:17px;letter-spacing:.1em}
+  .mcard .mt{font-size:10px;color:#6d7c99;margin-top:3px;letter-spacing:.08em}
+  .mcard .mdots{margin-left:auto;display:flex;gap:5px;align-items:center}
+  .mcard .mdots i{width:6px;height:6px;border-radius:50%;background:#243146;display:block}
+  .mcard .mdots i.lit{background:var(--warm-hot);box-shadow:0 0 8px rgba(255,192,106,.75)}
+  .mcard .mdots i.next{background:var(--warm);box-shadow:0 0 10px rgba(255,192,106,.55)}
+  .mcard .mp{width:30px;text-align:right;font-size:11px;color:#8a97b0;font-variant-numeric:tabular-nums}
+  .mcard .mgo{width:14px;text-align:right;font-size:18px;color:#3a4a66;line-height:1}
+  .mcard:not(.locked) .mgo{color:var(--warm)}
+
+  /* 在建岛的「施工预告」 */
+  .prev{position:absolute;right:34px;top:112px;width:432px;z-index:6;padding:22px 24px 20px;
+    background:linear-gradient(180deg,rgba(13,22,38,.97),rgba(6,12,21,.98));
+    border:1px solid #2a3a56;border-radius:16px;opacity:0;transform:translateX(18px);pointer-events:none;
+    transition:opacity .4s ease,transform .5s cubic-bezier(.22,.8,.24,1);max-height:calc(100vh - 210px);overflow:auto}
+  .prev.show{opacity:1;transform:none;pointer-events:auto}
+  .prev .pk{font-size:9px;letter-spacing:.34em;color:#9a6f36}
+  .prev h3{margin:9px 0 4px;font-family:"Songti SC",serif;font-size:27px;letter-spacing:.14em;font-weight:600}
+  .prev .ps{margin:0 0 16px;font-size:12px;line-height:1.75;color:#93a1ba}
+  .prev .pl{border-top:1px solid #1d2a42;padding:11px 0 9px}
+  .prev .pl b{display:block;font-size:10px;letter-spacing:.18em;color:#c08a46;font-weight:400}
+  .prev .pl p{margin:7px 0 0;font-size:12px;line-height:1.9;color:#aebbcf}
+  .prev .pl p i{font-style:normal;color:#62718d;margin-right:7px;font-variant-numeric:tabular-nums}
+  .prev .pf{margin:15px 0 0;font-size:11px;line-height:1.75;color:#7d8aa6}
+  .prev .pf a{color:#ffc06a;text-decoration:none;border-bottom:1px dotted #8a5f28;cursor:pointer}
+
+
+  /* 手机：岛内不走横向长卷，改成一条竖排灯径清单 */
+  #mlamps{display:none}
+  @media (max-width:760px){
+    #islandSvg{display:none}
+    #mlamps{display:block;position:absolute;left:0;right:0;top:198px;bottom:0;overflow-y:auto;
+      -webkit-overflow-scrolling:touch;z-index:2;padding:0 14px calc(30px + env(safe-area-inset-bottom))}
+    .prev{display:none!important}
+    .mhead h1{font-size:21px}
+  }
+  #mlamps .mprev{border:1px solid rgba(255,184,94,.26);border-radius:14px;padding:14px 15px 12px;margin:0 0 14px;
+    background:linear-gradient(180deg,rgba(255,184,94,.07),rgba(8,16,26,.5))}
+  #mlamps .mprev .mk{font-size:10px;letter-spacing:.28em;color:#ffb85e;opacity:.9}
+  #mlamps .mprev .mt{margin:8px 0 6px;font-size:14px;line-height:1.7;color:#cfdaea}
+  #mlamps .mprev .mf{margin:4px 0 0;font-size:11px;line-height:1.7;color:#7d8aa6}
+  #mlamps .mprev .mf a{color:#ffc06a;border-bottom:1px dotted #8a5f28;cursor:pointer}
+  #mlamps .msep{margin:16px 2px 8px;font-size:11px;letter-spacing:.14em;color:#ffb85e;opacity:.75}
+  #mlamps .mlrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:#dfe8f6;
+    background:rgba(11,23,37,.72);border:1px solid rgba(74,112,152,.22);border-radius:12px;
+    padding:11px 13px;margin:0 0 8px;cursor:pointer;transition:border-color .18s,transform .18s}
+  #mlamps .mlrow:active{transform:scale(.99)}
+  #mlamps .mlrow b{flex:none;width:20px;text-align:center;font-size:12px;font-weight:500;color:#5f748f;
+    font-variant-numeric:tabular-nums}
+  #mlamps .mlrow .t{flex:none;font-size:14px}
+  #mlamps .mlrow .k{flex:1;min-width:0;font-size:11px;color:#6d7c99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #mlamps .mlrow i{flex:none;font-style:normal;font-size:10px;letter-spacing:.08em;color:#5f748f;
+    border:1px solid rgba(95,116,143,.35);border-radius:20px;padding:2px 8px}
+  #mlamps .mlrow.lit{border-color:rgba(255,184,94,.42);background:linear-gradient(90deg,rgba(255,184,94,.13),rgba(11,23,37,.7))}
+  #mlamps .mlrow.lit b{color:#ffb85e}
+  #mlamps .mlrow.lit i{color:#1a1206;background:#ffb85e;border-color:#ffb85e}
+  #mlamps .mlrow.open i{color:#8fd3b4;border-color:rgba(143,211,180,.4)}
+  #mlamps .mlrow.legacy i{color:#9d8f7a;border-color:rgba(157,143,122,.4)}
+  #mlamps .mlrow.ped{background:rgba(8,16,26,.5)}
+  #mlamps .mlrow.boss{border-color:rgba(255,184,94,.45);background:linear-gradient(90deg,rgba(255,184,94,.12),rgba(11,23,37,.7));margin-bottom:14px}
+  #mlamps .mlrow.boss b{color:#ffb85e}
+  #mlamps .mlrow.boss i{color:#1a1206;background:#ffb85e;border-color:#ffb85e}
+  .mgcap{font-size:11px;line-height:1.6;color:#6d7c99;padding:0 4px 10px}
+  .mdots i.ped{border:1px dashed rgba(140,130,112,.5);background:transparent}
+  .mp.ped{color:#a98b58;font-size:11px}
+  #mlamps .mlrow.ped .t{color:#94a3ba}
+
+  body.going::after{content:"";position:fixed;inset:0;z-index:40;background:#04070c;opacity:0;animation:fadein .5s ease forwards}
+  @keyframes fadein{to{opacity:1}}
+
+  @media (max-width:760px){
+    #worldSvg,.topbar,.foot{display:none}
+    .ihead .boss{display:none!important}
+    .ihead .linkold{display:none!important}
+    .mgrid{display:block}
+    .mhead{display:flex}
+    .ihead{left:20px;top:78px}
+    .ihead h2{font-size:30px}
+    .info{left:0;right:0;top:auto;bottom:0;width:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+      background:linear-gradient(180deg,rgba(5,10,17,0),rgba(5,10,17,.96) 30%);transform:translateY(26px);
+      max-height:66vh;justify-content:flex-start}
+    .info h3{font-size:23px}
+    .info .verdict{font-size:14px;margin:10px 0 0}
+    .cont{left:16px;right:16px;bottom:16px;transform:none;justify-content:center;height:50px;padding:0 18px}
+    .cont:hover{transform:translateY(-1px)}
+    #gate{padding:24px}
+    .gate-t{font-size:32px}
+    .gate-row{flex-direction:column;gap:12px;width:100%;max-width:340px}
+    .gate-card{width:auto}
+    .prev{left:14px;right:14px;top:auto;bottom:14px;width:auto;max-height:58vh;-webkit-overflow-scrolling:touch}
+    .prev h3{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
 </style>
 </head>
 <body>
-  <header>
-    <div class="kicker">夜  岛</div>
-    <h1>一百零八盏灯</h1>
-    <p class="sub">共 <b>108</b> 盏 · 已点亮 <b>4</b> 盏 · 点一盏，进一关</p>
-  </header>
+<canvas id="sky"></canvas>
+<div class="vignette"></div>
 
-  <nav class="route">
-    <a class="lamp" href="play-10.html">
-      <div class="body"><i class="cap t"></i><span class="num">10</span><i class="cap b"></i></div>
-      <div class="name">一块石头</div>
-      <div class="tag">加煤让杆变长<br>胀到窗口才顶开</div>
-    </a>
-    <a class="lamp" href="play-11.html">
-      <div class="body"><i class="cap t"></i><span class="num">11</span><i class="cap b"></i></div>
-      <div class="name">同样一块石</div>
-      <div class="tag">换挂点调射程<br>对上靶距再发射</div>
-    </a>
-    <a class="lamp" href="play-12.html">
-      <div class="body"><i class="cap t"></i><span class="num">12</span><i class="cap b"></i></div>
-      <div class="name">一块一块跳过去</div>
-      <div class="tag">按住蓄力<br>跳距对上下一块</div>
-    </a>
-    <a class="lamp" href="play-13.html">
-      <div class="body"><i class="cap t"></i><span class="num">13</span><i class="cap b"></i></div>
-      <div class="name">涨潮跳石</div>
-      <div class="tag">水在涨、人在追<br>慢一拍就没得踩</div>
-    </a>
-  </nav>
+<!-- 世界图 -->
+<div id="world" class="layer">
+  <svg id="worldSvg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-label="十二座岛的灯"></svg>
+  <div class="topbar">
+    <div class="brand"><h1>夜　岛</h1><p>一 百 零 八 盏 灯</p></div>
+    <div class="counter"><b id="cLit">0</b><span> / 108 盏</span><small class="built" id="cBuilt">已建成 0 / 108 · 其余在建</small><small id="cNight">第 1 夜 · 潮池岛</small>
+      <button class="modebtn" id="btnMode"><i></i><span id="mName">沿路点灯</span></button></div>
+  </div>
+  <button class="cont" id="btnCont">继续<small id="contSub">第 7 盏 · 深水打捞</small></button>
+  <div class="foot">点岛 → 点灯 → 进去　·　<em>每过一关，路就再亮一盏</em></div>
+  <div class="mhead"><h1>夜　岛</h1><span>一百零八盏灯</span><b id="mLit">0</b><span>/ 108</span>
+    <button class="modebtn" id="btnModeM" style="margin:0 0 0 10px"><i></i><span id="mNameM">沿路点灯</span></button></div>
+  <div class="mgrid" id="mgrid"></div>
+</div>
 
-  <footer>
-    剩下的 104 盏还黑着 · <a href="https://github.com/NiuPiTang007/yedaoo-108">源码</a>
-  </footer>
+<!-- 岛内灯径 -->
+<div id="island" class="layer">
+  <svg id="islandSvg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice"></svg>
+  <div id="mlamps"></div>
+  <button class="iback" id="btnBack">← 回世界</button>
+  <div class="ihead">
+    <div class="k" id="iK">岛 01</div>
+    <h2 id="iName">潮池岛</h2>
+    <div class="theme" id="iTheme">密度与浮力</div>
+    <div class="prog"><div class="bar"><i id="iBar"></i></div><span id="iProg">0 / 9</span></div>
+    <button class="boss" id="iBoss">岛主赛 · 守到天亮</button>
+    <button class="linkold" id="iOld">旧版回放 →</button>
+  </div>
+  <div class="prev" id="prevCard">
+    <div class="pk" id="pvK">岛 02 · 这 一 夜 在 造</div>
+    <h3 id="pvName">抛石滩</h3>
+    <p class="ps" id="pvTheme"></p>
+    <div id="pvLines"></div>
+    <p class="pf" id="pvFoot"></p>
+  </div>
+  <div class="info" id="iInfo">
+    <div class="t"><span class="id" id="fId"></span></div>
+    <h3 id="fName"></h3>
+    <p class="law" id="fLaw"></p>
+    <p class="verdict" id="fVerdict"></p>
+    <p class="meta" id="fMeta"></p>
+    <div class="row"><button id="fGo">开 始</button><span class="state" id="fState"></span></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 片头：冷启动一次，点任意处跳过 -->
+<div id="intro" aria-hidden="true">
+  <svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#04070d"/>
+        <stop offset="34%" stop-color="#060e1c"/>
+        <stop offset="45%" stop-color="#0b1a2e"/>
+        <stop offset="48%" stop-color="#0f2137"/>
+        <stop offset="51%" stop-color="#0a1626"/>
+        <stop offset="100%" stop-color="#04080f"/>
+      </linearGradient>
+      <radialGradient id="horizonG">
+        <stop offset="0" stop-color="#31507d" stop-opacity=".85"/>
+        <stop offset="1" stop-color="#31507d" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0e1d32"/>
+        <stop offset="18%" stop-color="#081222"/>
+        <stop offset="60%" stop-color="#050b16"/>
+        <stop offset="100%" stop-color="#03060d"/>
+      </linearGradient>
+      <radialGradient id="spillG">
+        <stop offset="0" stop-color="#ffb85e" stop-opacity=".5"/>
+        <stop offset="45%" stop-color="#c98a3f" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#c98a3f" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="lampG">
+        <stop offset="0" stop-color="#ffd9a8" stop-opacity=".95"/>
+        <stop offset=".35" stop-color="#ffb85e" stop-opacity=".42"/>
+        <stop offset="1" stop-color="#ffb85e" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <g class="sky">
+      <rect id="introSky" x="0" y="0" width="1000" height="620" fill="url(#skyG)"/>
+      <g id="introStars"></g>
+      <rect id="introSea" x="0" y="292" width="1000" height="328" fill="url(#seaG)"/>
+      <ellipse id="introGlow" cx="500" cy="296" rx="520" ry="78" fill="url(#horizonG)"/>
+      <path id="introHorizon" d="M0 296 H1000" stroke="#2f4870" stroke-width="1" opacity=".45"/>
+      <g id="introWater" stroke="#3a5f92" fill="none" stroke-linecap="round"></g>
+    </g>
+    <g id="introField"></g>
+  </svg>
+  <div class="skip">点 任 意 处 跳 过</div>
+</div>
+
+<!-- 开场：选模式 -->
+<div id="gate">
+  <div class="gate-t">夜　岛</div>
+  <div class="gate-s">一 百 零 八 盏 灯 · 十 二 夜</div>
+  <div class="gate-row">
+    <button class="gate-card line" data-mode="line">
+      <span class="tag"><i></i>主 线</span>
+      <h4>沿路点灯</h4>
+      <p>一盏亮着才亮下一盏。九盏凑一夜，十二座岛走完一百零八盏。会记连亮、会算榜。</p>
+    </button>
+    <button class="gate-card free" data-mode="free">
+      <span class="tag"><i></i>沙 盘</span>
+      <h4>自由选关</h4>
+      <p>一百零八盏全开，想点哪盏点哪盏。课堂演示、回头复看、只想弄懂某一处时用，不计榜。</p>
+    </button>
+  </div>
+</div>
+
+<script>
+/* ====== 数据（由 108 关总表生成，勿手改） ====== */
+const LEVELS = [{"id":"01-A-1","title":"盐水池","family":"撑篙过池","n":1,"lever":"盐度","law":"液体密度","verdict":"浮起来不是箱子变轻、是水变重","homage":"单键精密推进","failure":"落水被咬、木匣冲回起点","form":"同题榜","parA":2,"parT":45},{"id":"01-A-2","title":"沉船货舱","family":"撑篙过池","n":2,"lever":"箱体大小×载重","law":"排水体积","verdict":"同样重的东西、摊得开就浮得住","homage":"载重取舍","failure":"木匣沉底、按R重开","form":"同题榜","parA":3,"parT":60},{"id":"01-A-3","title":"涨潮池","family":"撑篙过池","n":3,"lever":"盐度×体积×时间","law":"余量与时间","verdict":"浮力没变、能用的时间和距离在缩","homage":"限时闯关","failure":"水位漫岸、整关重来","form":"同题榜","parA":4,"parT":75},{"id":"01-B-1","title":"打捞浮筒","family":"沉物打捞","n":1,"lever":"浮筒气量","law":"浮力等于排开液体的重","verdict":"气打多了、不是更浮、是冲得更快","homage":"吊索解谜","failure":"冲过水面、浮筒翻扣","form":"同题榜","parA":2,"parT":45},{"id":"01-B-2","title":"双筒起吊","family":"沉物打捞","n":2,"lever":"左筒气量×右筒气量","law":"浮力作用点与重心","verdict":"货偏在右舷、右筒就得多给气","homage":"双点平衡","failure":"偏载翻扣","form":"同题榜","parA":3,"parT":60},{"id":"01-B-3","title":"深水打捞","family":"沉物打捞","n":2,"lever":"气量×深度（气胀）","law":"压强与浮力","verdict":"越往上走、气越胀、你得一路放","homage":"深海打捞","failure":"气胀过头、冲出水","form":"同题榜","parA":4,"parT":75},{"id":"01-C-1","title":"渡口木筏","family":"渡口木筏","n":1,"lever":"载重","law":"载重与吃水","verdict":"多装一箱、就是多一条水线","homage":"载重平衡","failure":"超载沉筏、或货不够白跑","form":"同题榜","parA":2,"parT":45},{"id":"01-C-2","title":"筏上配载","family":"渡口木筏","n":2,"lever":"载重×站位","law":"重心与稳性","verdict":"货偏左、人就得往右站","homage":"配载解谜","failure":"横倾翻筏","form":"同题榜","parA":3,"parT":60},{"id":"01-C-3","title":"浪里换位","family":"渡口木筏","n":2,"lever":"站位×浪","law":"稳性与余量","verdict":"浪不是加重量、是加力臂","homage":"夜渡限时","failure":"翻筏落水","form":"岛主赛","parA":4,"parT":60},{"id":"02-A-1","title":"抛物线投篮","family":"抛物线投篮","n":1,"lever":"出手角","law":"抛体射程","verdict":"45度不是永远最远、筐高会改答案","homage":"弹弓抛射","failure":"差一格、球出界","form":"同题榜","parA":2,"parT":45},{"id":"02-A-2","title":"两倍角","family":"抛物线投篮","n":2,"lever":"出手角×初速","law":"射程公式","verdict":"同一个落点有两条弧","homage":"弹道预判","failure":"撞筐弹回","form":"同题榜","parA":3,"parT":60},{"id":"02-A-3","title":"移动篮筐","family":"抛物线投篮","n":3,"lever":"角度×初速×横移","law":"相对运动","verdict":"篮筐会跑、提前量就是函数","homage":"预判拦截","failure":"空接失败","form":"同题榜","parA":4,"parT":75},{"id":"02-B-1","title":"配重投石","family":"投石机","n":1,"lever":"配重","law":"力矩与能量","verdict":"重的不是扔得远、是转得快","homage":"攻城物理","failure":"石砸自己墙","form":"同题榜","parA":2,"parT":45},{"id":"02-B-2","title":"换力臂","family":"投石机","n":2,"lever":"配重×臂长","law":"杠杆比","verdict":"臂长换速度不换能量","homage":"调臂解谜","failure":"射程不足","form":"同题榜","parA":3,"parT":60},{"id":"02-B-3","title":"潮风投石","family":"投石机","n":3,"lever":"配重×臂长×风","law":"阻力与偏差","verdict":"风不改变力气、只改变落点","homage":"逆风修正","failure":"打偏落海","form":"同题榜","parA":4,"parT":75},{"id":"02-C-1","title":"跳石","family":"潮间跳石","n":1,"lever":"起跳速度","law":"抛体与落点","verdict":"跳得远不是蹬得狠、是角度对","homage":"平台跳跃","failure":"落水","form":"计时赛","parA":2,"parT":30},{"id":"02-C-2","title":"湿石","family":"潮间跳石","n":2,"lever":"速度×摩擦","law":"摩擦系数","verdict":"湿石头不滑、是让你刹不住","homage":"落点控制","failure":"滑进水里","form":"计时赛","parA":3,"parT":40},{"id":"02-C-3","title":"涨潮跳石","family":"潮间跳石","n":3,"lever":"速度×摩擦×水位","law":"时间窗","verdict":"石头没变、能踩的时间在变少","homage":"限时跳跃","failure":"水淹石没","form":"岛主赛","parA":4,"parT":90},{"id":"03-A-1","title":"空板对坐","family":"跷跷板","n":1,"lever":"站位","law":"力矩","verdict":"不是谁重谁赢、是谁离支点远","homage":"平衡解谜","failure":"板翻落崖","form":"同题榜","parA":2,"parT":45},{"id":"03-A-2","title":"双支点","family":"跷跷板","n":2,"lever":"站位×支点","law":"力矩平衡","verdict":"挪支点比挪人省力","homage":"调支点","failure":"失衡","form":"同题榜","parA":3,"parT":60},{"id":"03-A-3","title":"载货跷板","family":"跷跷板","n":3,"lever":"站位×支点×载重","law":"力矩与余量","verdict":"余量是算出来的不是试出来的","homage":"载货平衡","failure":"货翻落崖","form":"同题榜","parA":4,"parT":75},{"id":"03-B-1","title":"三根绳","family":"吊桥","n":1,"lever":"绳数","law":"张力与合力","verdict":"多一根绳不是多一份力、是分一个角","homage":"架桥建造","failure":"绳断桥塌","form":"同题榜","parA":2,"parT":45},{"id":"03-B-2","title":"改夹角","family":"吊桥","n":2,"lever":"绳数×夹角","law":"合力分解","verdict":"绳越平拉得越紧","homage":"调索","failure":"桥面下坠","form":"同题榜","parA":3,"parT":60},{"id":"03-B-3","title":"载人吊桥","family":"吊桥","n":3,"lever":"绳数×夹角×载重","law":"安全系数","verdict":"安全不是感觉、是除以几","homage":"载人过桥","failure":"塌桥","form":"同题榜","parA":4,"parT":75},{"id":"03-C-1","title":"空车上坡","family":"推车上坡","n":1,"lever":"坡度","law":"斜面与分力","verdict":"坡越陡不是越费力、是费的力换了方向","homage":"推箱解谜","failure":"滑回起点","form":"同题榜","parA":2,"parT":45},{"id":"03-C-2","title":"重箱重心","family":"推车上坡","n":2,"lever":"坡度×重心","law":"倾覆","verdict":"翻不翻看重心落在哪、不看推多大力","homage":"稳箱挑战","failure":"翻车","form":"同题榜","parA":3,"parT":60},{"id":"03-C-3","title":"雨中推车","family":"推车上坡","n":3,"lever":"坡度×重心×摩擦","law":"摩擦与临界","verdict":"雨把临界点挪了、不是把力变小","homage":"雨天运输","failure":"溜坡","form":"岛主赛","parA":4,"parT":90},{"id":"04-A-1","title":"落差水车","family":"水车","n":1,"lever":"落差","law":"重力势能","verdict":"落差决定水有多重、不决定水有多快","homage":"流水线经营","failure":"水车停转","form":"同题榜","parA":2,"parT":45},{"id":"04-A-2","title":"开闸加流","family":"水车","n":2,"lever":"落差×流量","law":"功率","verdict":"功率是两个数乘出来的","homage":"调闸","failure":"带不动磨","form":"同题榜","parA":3,"parT":60},{"id":"04-A-3","title":"夜间水车","family":"水车","n":3,"lever":"落差×流量×蓄水","law":"能量储存","verdict":"存的不是水、是时间","homage":"蓄能调度","failure":"半夜停磨","form":"同题榜","parA":4,"parT":75},{"id":"04-B-1","title":"两绳滑轮","family":"滑轮组","n":1,"lever":"绳数","law":"省力不省功","verdict":"省一半力、多拉一倍绳","homage":"机械拼装","failure":"拉不动","form":"同题榜","parA":2,"parT":45},{"id":"04-B-2","title":"摩擦损耗","family":"滑轮组","n":2,"lever":"绳数×摩擦","law":"机械效率","verdict":"效率是减法不是加法","homage":"提效改造","failure":"过热卡死","form":"同题榜","parA":3,"parT":60},{"id":"04-B-3","title":"双级吊装","family":"滑轮组","n":3,"lever":"绳数×摩擦×载重","law":"功率匹配","verdict":"力气够了速度不够","homage":"赶工吊装","failure":"超时","form":"同题榜","parA":4,"parT":75},{"id":"04-C-1","title":"压簧过涧","family":"弹射台","n":1,"lever":"压缩量","law":"弹性势能","verdict":"压得越狠弹得越高、但不是线性","homage":"弹射过关","failure":"弹不到位","form":"同题榜","parA":2,"parT":45},{"id":"04-C-2","title":"换材质","family":"弹射台","n":2,"lever":"压缩量×材质","law":"弹性滞后","verdict":"弹回来的不是全部、少的变成热","homage":"选材","failure":"差一截","form":"同题榜","parA":3,"parT":60},{"id":"04-C-3","title":"连弹三跳","family":"弹射台","n":3,"lever":"压缩量×材质×角度","law":"能量与方向","verdict":"每一次落地都在扣钱","homage":"连跳","failure":"掉涧","form":"岛主赛","parA":4,"parT":90},{"id":"05-A-1","title":"下潜","family":"潜水钟","n":1,"lever":"深度","law":"液体压强","verdict":"越深不是越黑、是越压","homage":"深海探索","failure":"钟体开裂","form":"同题榜","parA":2,"parT":45},{"id":"05-A-2","title":"补气腔","family":"潜水钟","n":2,"lever":"深度×气量","law":"气体压缩","verdict":"气泡不是变小、是被压小","homage":"补气","failure":"进水","form":"同题榜","parA":3,"parT":60},{"id":"05-A-3","title":"深潜取物","family":"潜水钟","n":3,"lever":"深度×气量×时间","law":"压强与余量","verdict":"气够不够要看回来那一段","homage":"取物上浮","failure":"气尽","form":"同题榜","parA":4,"parT":75},{"id":"05-B-1","title":"单闸找平","family":"水闸","n":1,"lever":"闸位","law":"连通器","verdict":"水面永远找平、不管隔几道墙","homage":"水位解谜","failure":"淹仓","form":"同题榜","parA":2,"parT":45},{"id":"05-B-2","title":"双闸次序","family":"水闸","n":2,"lever":"闸位×闸序","law":"压强差","verdict":"开错一道、水会替你做决定","homage":"开闸顺序","failure":"冲毁","form":"同题榜","parA":3,"parT":60},{"id":"05-B-3","title":"抢潮开闸","family":"水闸","n":3,"lever":"闸位×闸序×潮位","law":"潮汐与压强","verdict":"外面的水也在动","homage":"抢潮","failure":"灌满","form":"同题榜","parA":4,"parT":75},{"id":"05-C-1","title":"搭虹吸","family":"虹吸","n":1,"lever":"高差","law":"虹吸","verdict":"水不会往高处走、只会往低处找平","homage":"引水","failure":"断流","form":"同题榜","parA":2,"parT":45},{"id":"05-C-2","title":"换管径","family":"虹吸","n":2,"lever":"高差×管径","law":"流量","verdict":"管子粗不是流得快、是流得多","homage":"灌溉","failure":"不够用","form":"同题榜","parA":3,"parT":60},{"id":"05-C-3","title":"漏点抢修","family":"虹吸","n":3,"lever":"高差×管径×漏点","law":"压强与密封","verdict":"一个针眼废一整条管","homage":"抢修","failure":"停水","form":"岛主赛","parA":4,"parT":90},{"id":"06-A-1","title":"保冰","family":"冰窖","n":1,"lever":"冰量","law":"熔化吸热","verdict":"冰不是冷、是正在变冷","homage":"温度管理","failure":"冰化完","form":"同题榜","parA":2,"parT":45},{"id":"06-A-2","title":"加隔层","family":"冰窖","n":2,"lever":"冰量×隔热","law":"导热系数","verdict":"厚不是暖、是不漏","homage":"加隔层","failure":"提前化","form":"同题榜","parA":3,"parT":60},{"id":"06-A-3","title":"三天不化","family":"冰窖","n":3,"lever":"冰量×隔热×气温","law":"热平衡","verdict":"天热不是多放冰、是少进热","homage":"长保","failure":"全化","form":"同题榜","parA":4,"parT":75},{"id":"06-B-1","title":"控火候","family":"蒸馏","n":1,"lever":"火候","law":"沸点","verdict":"先沸的不是先好的","homage":"炼金调配","failure":"烧干","form":"同题榜","parA":2,"parT":45},{"id":"06-B-2","title":"接冷凝","family":"蒸馏","n":2,"lever":"火候×冷凝","law":"相变与回收","verdict":"气跑了不算完、要接住","homage":"回收","failure":"漏气","form":"同题榜","parA":3,"parT":60},{"id":"06-B-3","title":"定量蒸馏","family":"蒸馏","n":3,"lever":"火候×冷凝×浓度","law":"配比","verdict":"浓度是算出来的","homage":"配药","failure":"浓度错","form":"同题榜","parA":4,"parT":75},{"id":"06-C-1","title":"加鳍片","family":"散热器","n":1,"lever":"面积","law":"散热","verdict":"面积大不是更凉、是更快","homage":"塔防布局","failure":"过热停机","form":"同题榜","parA":2,"parT":45},{"id":"06-C-2","title":"加风量","family":"散热器","n":2,"lever":"面积×风量","law":"对流","verdict":"风不是吹凉、是换走热","homage":"加风","failure":"灰尘堵","form":"同题榜","parA":3,"parT":60},{"id":"06-C-3","title":"密封散热","family":"散热器","n":3,"lever":"面积×风量×密封","law":"热阻","verdict":"堵住的风比没有风更糟","homage":"抢修","failure":"烧毁","form":"岛主赛","parA":4,"parT":90},{"id":"07-A-1","title":"摆镜","family":"灯塔","n":1,"lever":"镜角","law":"反射定律","verdict":"光不会拐弯、只会照规矩弹","homage":"光路解谜","failure":"船触礁","form":"同题榜","parA":2,"parT":45},{"id":"07-A-2","title":"双镜接力","family":"灯塔","n":2,"lever":"镜角×镜数","law":"光路","verdict":"多一面镜子多一次误差","homage":"双镜导光","failure":"光偏","form":"同题榜","parA":3,"parT":60},{"id":"07-A-3","title":"雾夜引航","family":"灯塔","n":3,"lever":"镜角×镜数×雾","law":"散射","verdict":"雾不是挡光、是把光摊开","homage":"雾夜引航","failure":"照不到","form":"同题榜","parA":4,"parT":75},{"id":"07-B-1","title":"浅滩叉鱼","family":"折射叉鱼","n":1,"lever":"瞄准点","law":"折射","verdict":"看见的不是它待的地方","homage":"水中瞄准","failure":"叉空","form":"同题榜","parA":2,"parT":45},{"id":"07-B-2","title":"深水视深","family":"折射叉鱼","n":2,"lever":"瞄准点×水深","law":"视深","verdict":"水越深差得越远","homage":"深水叉鱼","failure":"空叉","form":"同题榜","parA":3,"parT":60},{"id":"07-B-3","title":"换水测深","family":"折射叉鱼","n":3,"lever":"瞄准点×水深×折射率","law":"折射率","verdict":"换一种水换一套规矩","homage":"测深","failure":"读数错","form":"同题榜","parA":4,"parT":75},{"id":"07-C-1","title":"拍灯","family":"透镜对焦","n":1,"lever":"物距","law":"透镜成像","verdict":"清楚不是拉近、是对上","homage":"摄影对焦","failure":"糊","form":"同题榜","parA":2,"parT":45},{"id":"07-C-2","title":"换焦点","family":"透镜对焦","n":2,"lever":"物距×焦距","law":"成像公式","verdict":"换镜头不是换远近、是换关系","homage":"换镜","failure":"失焦","form":"同题榜","parA":3,"parT":60},{"id":"07-C-3","title":"夜里拍灯","family":"透镜对焦","n":3,"lever":"物距×焦距×光强","law":"曝光","verdict":"亮不是久、是刚好","homage":"夜拍","failure":"过曝","form":"岛主赛","parA":4,"parT":90},{"id":"08-A-1","title":"先接哪根","family":"灯串","n":1,"lever":"接线方式","law":"串并联","verdict":"串起来的不只是灯、是命","homage":"电路连线","failure":"全灭","form":"同题榜","parA":2,"parT":45},{"id":"08-A-2","title":"配电阻","family":"灯串","n":2,"lever":"接线×阻值","law":"分压","verdict":"亮度是分出来的","homage":"配阻","failure":"烧灯","form":"同题榜","parA":3,"parT":60},{"id":"08-A-3","title":"长街供电","family":"灯串","n":3,"lever":"接线×阻值×线长","law":"线损","verdict":"街越长尾灯越暗","homage":"全线点亮","failure":"压降","form":"同题榜","parA":4,"parT":75},{"id":"08-B-1","title":"选保险丝","family":"保险丝","n":1,"lever":"额定值","law":"电流热效应","verdict":"保险不是保护灯、是保护街","homage":"极限管理","failure":"起火","form":"同题榜","parA":2,"parT":45},{"id":"08-B-2","title":"分区过载","family":"保险丝","n":2,"lever":"额定值×负载","law":"功率","verdict":"多插一个不是多一盏","homage":"分区","failure":"跳闸","form":"同题榜","parA":3,"parT":60},{"id":"08-B-3","title":"夜巡电箱","family":"保险丝","n":3,"lever":"额定值×负载×时间","law":"累积热","verdict":"撑一会儿不等于撑一夜","homage":"夜巡","failure":"烧线","form":"同题榜","parA":4,"parT":75},{"id":"08-C-1","title":"通电起吊","family":"电磁吊","n":1,"lever":"电流","law":"电磁铁","verdict":"吸力是电流给的、不是铁给的","homage":"吊机操作","failure":"掉件","form":"同题榜","parA":2,"parT":45},{"id":"08-C-2","title":"改匝数","family":"电磁吊","n":2,"lever":"电流×匝数","law":"安匝","verdict":"多绕几圈少给点电","homage":"调吊","failure":"吸不住","form":"同题榜","parA":3,"parT":60},{"id":"08-C-3","title":"断电延时","family":"电磁吊","n":3,"lever":"电流×匝数×余磁","law":"剩磁","verdict":"松手也有惯性","homage":"精准放件","failure":"砸坏","form":"岛主赛","parA":4,"parT":90},{"id":"09-A-1","title":"最短的石","family":"石钟音阶","n":1,"lever":"长度","law":"频率","verdict":"短的响得高、不是响得响","homage":"音乐节奏","failure":"音错","form":"同题榜","parA":2,"parT":45},{"id":"09-A-2","title":"加共鸣腔","family":"石钟音阶","n":2,"lever":"长度×腔体","law":"共鸣","verdict":"腔不是放大、是选中","homage":"调腔","failure":"哑","form":"同题榜","parA":3,"parT":60},{"id":"09-A-3","title":"九音合奏","family":"石钟音阶","n":3,"lever":"长度×腔体×温度","law":"声速","verdict":"冷天音会跑","homage":"合奏","failure":"走音","form":"同题榜","parA":4,"parT":75},{"id":"09-B-1","title":"一声回声","family":"回声测距","n":1,"lever":"时延","law":"声速","verdict":"听见回声才知道墙有多远","homage":"声呐测距","failure":"撞壁","form":"同题榜","parA":2,"parT":45},{"id":"09-B-2","title":"双回声","family":"回声测距","n":2,"lever":"时延×方向","law":"定位","verdict":"两只耳朵的差就是角度","homage":"定向","failure":"迷路","form":"同题榜","parA":3,"parT":60},{"id":"09-B-3","title":"风里听声","family":"回声测距","n":3,"lever":"时延×方向×风","law":"风速叠加","verdict":"风会替你改声速","homage":"风洞寻路","failure":"走错","form":"同题榜","parA":4,"parT":75},{"id":"09-C-1","title":"单人过桥","family":"共振桥","n":1,"lever":"步频","law":"固有频率","verdict":"桥不是被压垮、是被踩对","homage":"节奏踩点","failure":"桥晃","form":"计时赛","parA":2,"parT":30},{"id":"09-C-2","title":"带队过桥","family":"共振桥","n":2,"lever":"步频×人数","law":"共振","verdict":"一起走才是最危险的","homage":"带队","failure":"桥断","form":"计时赛","parA":3,"parT":40},{"id":"09-C-3","title":"夜风共振","family":"共振桥","n":3,"lever":"步频×人数×风","law":"受迫振动","verdict":"风也在踩点","homage":"抢渡","failure":"断桥","form":"岛主赛","parA":4,"parT":90},{"id":"10-A-1","title":"降温结晶","family":"盐晶","n":1,"lever":"温度","law":"溶解度","verdict":"冷不是结晶、是装不下","homage":"结晶养成","failure":"全糊","form":"同题榜","parA":2,"parT":45},{"id":"10-A-2","title":"过饱和","family":"盐晶","n":2,"lever":"温度×浓度","law":"过饱和","verdict":"多溶的那部分一直在等一个理由","homage":"引晶","failure":"暴晶","form":"同题榜","parA":3,"parT":60},{"id":"10-A-3","title":"定量提纯","family":"盐晶","n":3,"lever":"温度×浓度×时间","law":"收率","verdict":"收得多不如收得纯","homage":"提纯","failure":"杂质","form":"同题榜","parA":4,"parT":75},{"id":"10-B-1","title":"调硫配比","family":"橡胶硫化","n":1,"lever":"配比","law":"交联度","verdict":"弹不是软、是连起来了","homage":"配比炼金","failure":"发脆","form":"同题榜","parA":2,"parT":45},{"id":"10-B-2","title":"控温","family":"橡胶硫化","n":2,"lever":"配比×温度","law":"反应速率","verdict":"温度不是快一点、是快很多","homage":"控温","failure":"过硫","form":"同题榜","parA":3,"parT":60},{"id":"10-B-3","title":"标定回弹","family":"橡胶硫化","n":3,"lever":"配比×温度×时间","law":"交联密度与回弹","verdict":"回弹是算出来的不是摸出来的","homage":"做球测弹","failure":"弹不起","form":"同题榜","parA":4,"parT":75},{"id":"10-C-1","title":"一滴定色","family":"中和滴定","n":1,"lever":"滴量","law":"浓度","verdict":"终点不是颜色变、是刚好","homage":"精准滴管","failure":"过量","form":"同题榜","parA":2,"parT":45},{"id":"10-C-2","title":"双指示剂","family":"中和滴定","n":2,"lever":"滴量×指示剂","law":"终点判定","verdict":"两个颜色两个答案","homage":"判终点","failure":"判错","form":"同题榜","parA":3,"parT":60},{"id":"10-C-3","title":"夜班配药","family":"中和滴定","n":3,"lever":"滴量×指示剂×时间","law":"反应速率","verdict":"慢一步配比就变了","homage":"抢配","failure":"报废","form":"岛主赛","parA":4,"parT":90},{"id":"11-A-1","title":"一投定轨","family":"星轨","n":1,"lever":"初速","law":"二次函数","verdict":"抛物线是函数不是运气","homage":"抛物线预测","failure":"打偏","form":"同题榜","parA":2,"parT":45},{"id":"11-A-2","title":"找顶点","family":"星轨","n":2,"lever":"初速×角度","law":"顶点式","verdict":"最高点不是最远点","homage":"调轨","failure":"撞塔","form":"同题榜","parA":3,"parT":60},{"id":"11-A-3","title":"三星连轨","family":"星轨","n":3,"lever":"初速×角度×时间","law":"参数与解","verdict":"三个点定一条轨","homage":"连轨","failure":"错轨","form":"同题榜","parA":4,"parT":75},{"id":"11-B-1","title":"量塔","family":"影子测距","n":1,"lever":"影长","law":"相似三角形","verdict":"不用爬上去也能知道多高","homage":"测绘","failure":"算错","form":"同题榜","parA":2,"parT":45},{"id":"11-B-2","title":"双点测距","family":"影子测距","n":2,"lever":"影长×基线","law":"三角比","verdict":"两步量一座岛","homage":"测绘","failure":"偏","form":"同题榜","parA":3,"parT":60},{"id":"11-B-3","title":"夜测全岛","family":"影子测距","n":3,"lever":"影长×基线×误差","law":"误差传播","verdict":"量得准不如算得清","homage":"全图测绘","failure":"超差","form":"同题榜","parA":4,"parT":75},{"id":"11-C-1","title":"数灯","family":"概率灯阵","n":1,"lever":"灯数","law":"计数与概率","verdict":"数得清才赌得起","homage":"押注","failure":"灭灯","form":"同题榜","parA":2,"parT":45},{"id":"11-C-2","title":"算期望","family":"概率灯阵","n":2,"lever":"灯数×赔率","law":"期望值","verdict":"赢面不是一次、是很多次","homage":"押注","failure":"亏空","form":"同题榜","parA":3,"parT":60},{"id":"11-C-3","title":"最优解","family":"概率灯阵","n":3,"lever":"灯数×赔率×次数","law":"策略","verdict":"最好的策略是不赌","homage":"通关","failure":"破产","form":"岛主赛","parA":4,"parT":90},{"id":"12-A-1","title":"合一个闸","family":"三科合闸","n":1,"lever":"一个变量","law":"跨科联立","verdict":"三个数一个闸","homage":"系统联调","failure":"跳闸","form":"同题榜","parA":2,"parT":45},{"id":"12-A-2","title":"双阀联调","family":"三科合闸","n":2,"lever":"两个变量","law":"交叉影响","verdict":"动一个另一个会说话","homage":"双阀","failure":"失稳","form":"同题榜","parA":3,"parT":60},{"id":"12-A-3","title":"全岛联调","family":"三科合闸","n":3,"lever":"三个变量","law":"系统耦合","verdict":"全对不等于同时对","homage":"合闸","failure":"崩","form":"同题榜","parA":4,"parT":75},{"id":"12-B-1","title":"算总功率","family":"全岛供电","n":1,"lever":"总功率","law":"功率分配","verdict":"灯不是想开就开","homage":"资源调度","failure":"跳闸","form":"同题榜","parA":2,"parT":45},{"id":"12-B-2","title":"排优先级","family":"全岛供电","n":2,"lever":"总功率×负载","law":"调度","verdict":"先保哪盏是道题","homage":"排班","failure":"黑岛","form":"同题榜","parA":3,"parT":60},{"id":"12-B-3","title":"整夜供电","family":"全岛供电","n":3,"lever":"总功率×负载×时间","law":"能量守恒","verdict":"电不会变多、只会变位置","homage":"守夜","failure":"熄灯","form":"同题榜","parA":4,"parT":75},{"id":"12-C-1","title":"第一夜","family":"长夜","n":1,"lever":"时间","law":"时间与余量","verdict":"夜是有限的","homage":"限时生存","failure":"天亮未完","form":"同题榜","parA":2,"parT":45},{"id":"12-C-2","title":"守灯","family":"长夜","n":2,"lever":"时间×灯数","law":"资源分配","verdict":"点亮不是终点、是开始","homage":"守灯","failure":"灭灯","form":"同题榜","parA":3,"parT":60},{"id":"12-C-3","title":"第一百零八盏","family":"长夜","n":3,"lever":"时间×灯数×全部法则","law":"综合","verdict":"你点的不是灯、是你看世界的方式","homage":"终局","failure":"回到第一夜","form":"岛主赛","parA":4,"parT":90}];
+const PLAYABLE = {
+  "02-B-1": "play-11.html",
+  "02-C-1": "play-12.html",
+  "02-C-3": "play-13.html"
+};
+/* 旧版回放：已经做过、但不占这九盏灯的老版本（岛号 → 地址） */
+const LEGACY = {};
+
+/* ====== 十二岛 ====== */
+const ISLANDS = [
+  {id:'01',name:'潮池岛',theme:'密度与浮力'},
+  {id:'02',name:'抛石滩',theme:'运动与抛体'},
+  {id:'03',name:'跷板崖',theme:'力与力矩'},
+  {id:'04',name:'风车坡',theme:'能量与功率'},
+  {id:'05',name:'深井',  theme:'压强与流体'},
+  {id:'06',name:'熔炉窟',theme:'热与相变'},
+  {id:'07',name:'镜湖',  theme:'光与成像'},
+  {id:'08',name:'灯街',  theme:'电与磁'},
+  {id:'09',name:'回声洞',theme:'波与声'},
+  {id:'10',name:'药剂棚',theme:'反应与配比'},
+  {id:'11',name:'星盘台',theme:'函数与几何'},
+  {id:'12',name:'合闸台',theme:'系统与守恒'}
+];
+
+/* 每一夜讲什么：给在建岛的一句交代，不写「施工中」这种内部话 */
+const BLURB = {
+  '01': '水自己会算账：箱子浮多高，全看它挤开了多少水。',
+  '02': '石头飞出去的那一段弧，是重力在替你画。',
+  '03': '一根棍子压下去，力跑得比你手远。',
+  '04': '风不白吹：转得慢，扭矩大；转得快，力气小。',
+  '05': '深水里的一口气，压强早替你算好了。',
+  '06': '火不是把东西变没，是把它们拆开、重排。',
+  '07': '光拐一个弯，世界就换了个左右。',
+  '08': '一根线绕几圈，磁就变成了电。',
+  '09': '声音会撞墙，也会在墙后面绕回来。',
+  '10': '两样东西兑在一起，比例差一点，结果差很远。',
+  '11': '轨道画成一个式子，星就按式子走。',
+  '12': '整座岛的灯，最后要一起合闸。'
+};
+
+const NS = 'http://www.w3.org/2000/svg';
+const params = new URLSearchParams(location.search);
+const demo = params.get('demo') === '1';
+
+/* ====== 两种模式：三个开关，不是两套流程 ====== */
+const MODES = {
+  line: { key:'yedo108.line.v1', name:'沿路点灯', gate:true  },
+  free: { key:'yedo108.free.v1', name:'自由选关', gate:false }
+};
+const MKEY = 'yedo108.mode.v1';
+
+function readSave(key){
+  try{ const s = JSON.parse(localStorage.getItem(key)); if(s && s.lit) return s; }catch(e){}
+  return { lit:{}, best:{} };
+}
+function writeSave(key, s){ try{ localStorage.setItem(key, JSON.stringify(s)); }catch(e){} }
+
+const SAVES = { line: readSave(MODES.line.key), free: readSave(MODES.free.key) };
+
+/* 旧档 yedo108.save.v1 一次性并进主线档，不删旧键 */
+(function migrate(){
+  if(localStorage.getItem('yedo108.migrated.v1')) return;
+  const old = readSave('yedo108.save.v1');
+  if(Object.keys(old.lit).length && !Object.keys(SAVES.line.lit).length){
+    SAVES.line = old; writeSave(MODES.line.key, old);
+  }
+  localStorage.setItem('yedo108.migrated.v1','1');
+})();
+
+const firstRun = !params.get('m') && !localStorage.getItem(MKEY);
+let mode = params.get('m') === 'free' ? 'free'
+         : params.get('m') === 'line' ? 'line'
+         : (localStorage.getItem(MKEY) === 'free' ? 'free' : 'line');
+let save = SAVES[mode];
+/* 岛主赛：一座岛九盏点满之后的那一场加赛。不是第 10 盏，不进 108。 */
+const BOSS = { '02': '02-C-3' };
+const bossDone = id => (save.boss && save.boss[BOSS[id]] !== undefined) ? save.boss[BOSS[id]] : null;
+let curIsland = null, curPick = null;
+
+function applyMode(){
+  document.body.classList.toggle('free', mode === 'free');
+  ['mName','mNameM'].forEach(k=>{ const n = document.getElementById(k); if(n) n.textContent = MODES[mode].name; });
+}
+function toggleMode(){
+  setMode(mode === 'line' ? 'free' : 'line');
+  renderWorld(); renderMobile();
+  if(curIsland){ renderIsland(); if(curPick) pick(curPick); }
+}
+/* 只有"选过/切过"才落盘，冷启动不写，否则开业那屏会被自己跳过 */
+function setMode(m, silent){
+  mode = m; save = SAVES[m];
+  try{ localStorage.setItem(MKEY, m); }catch(e){}
+  /* 第一次切到某模式，给它建一个空档，肉眼可见"两套分开" */
+  try{ if(!localStorage.getItem(MODES[m].key)) writeSave(MODES[m].key, save); }catch(e){}
+  applyMode();
+  if(!silent) toast(m === 'free' ? '已切到自由选关 · 一百零八盏全开' : '已切到沿路点灯 · 只能一盏接一盏');
+}
+
+const byIsland = id => LEVELS.filter(l => l.id.startsWith(id + '-')).sort((a,b)=>a.id.localeCompare(b.id));
+const isLit = id => !!save.lit[id];
+const litList = id => byIsland(id).filter(l => isLit(l.id));
+const totalLit = () => LEVELS.filter(l => isLit(l.id)).length;
+
+function islandOpen(idx){
+  if(demo || !MODES[mode].gate) return true;
+  if(idx === 0) return true;
+  if(builtOf(ISLANDS[idx].id) > 0) return true;   /* 这一岛已经有关砌好，先让人进 */
+  return litList(ISLANDS[idx-1].id).length >= 9;
+}
+function levelOpen(islId, i){
+  if(demo || !MODES[mode].gate) return true;
+  const arr = byIsland(islId);
+  if(!islandOpen(ISLANDS.findIndex(x=>x.id===islId))) return false;
+  for(let k=0;k<i;k++) if(!isLit(arr[k].id) && PLAYABLE[arr[k].id]) return false;  /* 没砌好的不拦 */
+  return true;
+}
+
+/* 旧引擎的关：能打开，但不属于这九盏的正式计数 */
+const isLegacy = id => { const u = PLAYABLE[id] || ''; return !!u && u.indexOf('../') === 0; };
+
+/* 「建成」与「点亮」是两件事：建成 = 这一盏真的有得玩；点亮 = 玩家过了 */
+const builtOf = id => byIsland(id).filter(l => PLAYABLE[l.id] && !isLegacy(l.id)).length;
+const builtTotal = () => LEVELS.filter(l => PLAYABLE[l.id] && !isLegacy(l.id)).length;
+/* 第一座「开着但一盏都没做」的岛：世界图上给它插施工牌 */
+function buildingIdx(){
+  for(let i=0;i<ISLANDS.length;i++){
+    if(islandOpen(i) && builtOf(ISLANDS[i].id) === 0) return i;
+  }
+  return -1;
+}
+
+/* 下一盏该点的灯：按顺序找第一盏还没亮的正式关；旧版关不占"继续" */
+function nextUp(){
+  const real = LEVELS.filter(l => PLAYABLE[l.id] && !isLegacy(l.id));
+  return real.find(l => !isLit(l.id) && levelOpen(l.id.slice(0,2), byIsland(l.id.slice(0,2)).indexOf(l)))
+      || real.find(l => !isLit(l.id)) || null;
+}
+
+/* ---------- 小工具 ---------- */
+function s(tag, attrs, parent){
+  const n = document.createElementNS(NS, tag);
+  if(attrs) for(const k in attrs) n.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(n);
+  return n;
+}
+function txt(parent, x, y, str, cls){
+  const t = s('text', {x:x, y:y, class:cls||''}, parent);
+  t.textContent = str; return t;
+}
+function smooth(pts){
+  if(pts.length < 2) return '';
+  let d = 'M' + pts[0][0] + ',' + pts[0][1];
+  for(let i=0;i<pts.length-1;i++){
+    const p0 = pts[Math.max(0,i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1,i+2)];
+    const c1x = p1[0] + (p2[0]-p0[0])/6, c1y = p1[1] + (p2[1]-p0[1])/6;
+    const c2x = p2[0] - (p3[0]-p1[0])/6, c2y = p2[1] - (p3[1]-p1[1])/6;
+    d += 'C' + c1x + ',' + c1y + ' ' + c2x + ',' + c2y + ' ' + p2[0] + ',' + p2[1];
+  }
+  return d;
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- 星空与水面 ---------- */
+(function sky(){
+  const cv = document.getElementById('sky'), ctx = cv.getContext('2d');
+  let W=0,H=0,stars=[],raf=0,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function build(){
+    W = cv.width = innerWidth * Math.min(devicePixelRatio||1, 2);
+    H = cv.height = innerHeight * Math.min(devicePixelRatio||1, 2);
+    cv.style.width = innerWidth+'px'; cv.style.height = innerHeight+'px';
+    stars = Array.from({length: Math.round(innerWidth*0.16)}, () => ({
+      x: Math.random()*W, y: Math.random()*H*0.72, r: (Math.random()*1.2+.3)*(W/innerWidth),
+      a: Math.random()*.6+.2, sp: Math.random()*.9+.3, ph: Math.random()*6.28
+    }));
+  }
+  function draw(t){
+    ctx.clearRect(0,0,W,H);
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#04070d'); g.addColorStop(.55,'#06101d'); g.addColorStop(1,'#071827');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    for(const st of stars){
+      const a = reduce ? st.a : st.a*(.55+.45*Math.sin(t*0.001*st.sp+st.ph));
+      ctx.beginPath(); ctx.fillStyle = 'rgba(214,230,255,'+a.toFixed(3)+')';
+      ctx.arc(st.x, st.y, st.r, 0, 6.283); ctx.fill();
+    }
+    /* 水面微波 */
+    const wy = H*0.72;
+    for(let i=0;i<26;i++){
+      const y = wy + (H-wy)*Math.pow(i/26,1.6);
+      const w = (reduce?0:Math.sin(t*0.0006 + i*1.7)*6);
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(120,175,210,'+(0.03 + (i/26)*0.05).toFixed(3)+')';
+      ctx.lineWidth = 1;
+      ctx.moveTo(0, y+w); ctx.lineTo(W, y-w*0.6); ctx.stroke();
+    }
+    if(!reduce) raf = requestAnimationFrame(draw);
+  }
+  build(); draw(0);
+  addEventListener('resize', ()=>{ build(); draw(performance.now()); }, {passive:true});
+})();
+
+/* ---------- 世界图 ---------- */
+function renderWorld(){
+  const svg = document.getElementById('worldSvg');
+  svg.innerHTML = '';
+  const defs = s('defs', null, svg);
+
+  const bg = s('radialGradient', {id:'blobFill', cx:'50%', cy:'40%', r:'70%'}, defs);
+  s('stop', {offset:'0%','stop-color':'#132741'}, bg);
+  s('stop', {offset:'100%','stop-color':'#0b1727'}, bg);
+  const bl = s('radialGradient', {id:'blobLocked', cx:'50%', cy:'40%', r:'70%'}, defs);
+  s('stop', {offset:'0%','stop-color':'#0d1727'}, bl);
+  s('stop', {offset:'100%','stop-color':'#08111e'}, bl);
+  const hg = s('radialGradient', {id:'islandGlow'}, defs);
+  s('stop', {offset:'0%','stop-color':'#ffb85e','stop-opacity':'.20'}, hg);
+  s('stop', {offset:'100%','stop-color':'#ffb85e','stop-opacity':'0'}, hg);
+  const hub = s('radialGradient', {id:'hubGlow'}, defs);
+  s('stop', {offset:'0%','stop-color':'#ffcf8a','stop-opacity':'.55'}, hub);
+  s('stop', {offset:'45%','stop-color':'#ffb85e','stop-opacity':'.14'}, hub);
+  s('stop', {offset:'100%','stop-color':'#ffb85e','stop-opacity':'0'}, hub);
+  const tg = s('linearGradient', {id:'trailGrad', x1:'0', y1:'0', x2:'1', y2:'0'}, defs);
+  s('stop', {offset:'0%','stop-color':'#c98a3f'}, tg);
+  s('stop', {offset:'100%','stop-color':'#ffe2b0'}, tg);
+  const soft = s('filter', {id:'soft', x:'-60%', y:'-60%', width:'220%', height:'220%'}, defs);
+  s('feGaussianBlur', {stdDeviation:'4'}, soft);
+
+  /* 水面 */
+  const wg = s('linearGradient', {id:'water', x1:'0', y1:'0', x2:'0', y2:'1'}, defs);
+  s('stop', {offset:'0%','stop-color':'#0d2537','stop-opacity':'0'}, wg);
+  s('stop', {offset:'55%','stop-color':'#0a1c2c','stop-opacity':'.55'}, wg);
+  s('stop', {offset:'100%','stop-color':'#050c15','stop-opacity':'1'}, wg);
+  s('rect', {x:'0', y:'660', width:'1440', height:'240', fill:'url(#water)'}, svg);
+
+  const CX = 720, CY = 432;
+  const pos = ISLANDS.map((_, i) => {
+    const a = (-90 + i*30) * Math.PI/180;
+    return [CX + Math.cos(a)*348, CY + Math.sin(a)*206];
+  });
+
+  /* 夜雾与海平线 */
+  const hz = s('radialGradient', {id:'haze', cx:'50%', cy:'50%', r:'50%'}, defs);
+  s('stop', {offset:'0%','stop-color':'#1b3b58','stop-opacity':'.55'}, hz);
+  s('stop', {offset:'100%','stop-color':'#0d2033','stop-opacity':'0'}, hz);
+  s('ellipse', {cx:CX, cy:CY, rx:520, ry:330, fill:'url(#haze)'}, svg);
+  const hz2 = s('radialGradient', {id:'horizon', cx:'50%', cy:'50%', r:'50%'}, defs);
+  s('stop', {offset:'0%','stop-color':'#2a5a7a','stop-opacity':'.28'}, hz2);
+  s('stop', {offset:'100%','stop-color':'#2a5a7a','stop-opacity':'0'}, hz2);
+  s('ellipse', {cx:CX, cy:668, rx:760, ry:70, fill:'url(#horizon)'}, svg);
+
+  /* 环岛的水路：十二座岛连成一条夜航线 */
+  const ringPts = pos.map(([x,y],i)=>{ const a=(-90+i*30)*Math.PI/180;
+    return [CX+Math.cos(a)*300, CY+Math.sin(a)*176]; });
+  s('path',{d: smooth(ringPts.concat([ringPts[0],ringPts[1]]))+'Z', fill:'none',
+    stroke:'#1b2e45','stroke-width':'1','stroke-dasharray':'2 10','stroke-opacity':'.8'},svg);
+  pos.forEach((_,i)=>{
+    if(litList(ISLANDS[i].id).length>=9 && litList(ISLANDS[(i+1)%12].id).length>=9){
+      const a1=(-90+i*30)*Math.PI/180, a2=(-90+(i+1)*30)*Math.PI/180;
+      s('path',{d:'M'+(CX+Math.cos(a1)*300)+','+(CY+Math.sin(a1)*176)+
+        'Q'+(CX+Math.cos((a1+a2)/2)*326)+','+(CY+Math.sin((a1+a2)/2)*196)+
+        ' '+(CX+Math.cos(a2)*300)+','+(CY+Math.sin(a2)*176),
+        fill:'none', stroke:'#c98a3f','stroke-width':'1.6','stroke-opacity':'.55'},svg);
+    }
+  });
+
+  /* 辐条 */
+  pos.forEach(([x,y], i) => {
+    const open = islandOpen(i);
+    s('path', {d:'M'+CX+','+CY+'L'+x+','+y, stroke: open ? '#2a4560' : '#182638',
+      'stroke-width': open ? 1.1 : .9, 'stroke-dasharray':'2 8', 'stroke-opacity': open ? .75 : .45, fill:'none'}, svg);
+  });
+
+  /* 中央总闸 */
+  const hubG = s('g', null, svg);
+  const lg = s('radialGradient', {id:'lanternBody', cx:'50%', cy:'38%', r:'62%'}, defs);
+  s('stop', {offset:'0%','stop-color':'#fff6de'}, lg);
+  s('stop', {offset:'55%','stop-color':'#ffd693'}, lg);
+  s('stop', {offset:'100%','stop-color':'#e09b45'}, lg);
+  s('circle', {cx:CX, cy:CY, r:200, fill:'url(#hubGlow)'}, hubG);
+  s('circle', {cx:CX, cy:CY, r:80, fill:'none', stroke:'#2a4058', 'stroke-opacity':'.55','stroke-width':'1'}, hubG);
+
+  /* 十二夜刻度：点满一座岛，就亮一格 */
+  const nights = ISLANDS.filter(x=>litList(x.id).length >= 9).length;
+  const bIdx = buildingIdx();
+  for(let i=0;i<12;i++){
+    const a = (-90 + i*30) * Math.PI/180;
+    const lit = i < nights, building = i === bIdx;
+    s('line', {x1:CX+Math.cos(a)*104, y1:CY+Math.sin(a)*104, x2:CX+Math.cos(a)*122, y2:CY+Math.sin(a)*122,
+      stroke: lit ? '#ffc06a' : (building ? '#8a5f28' : '#3a577a'),
+      'stroke-width': lit ? 2.6 : (building ? 2 : 1.6),
+      'stroke-dasharray': building ? '3 4' : 'none', 'stroke-linecap':'round'}, hubG);
+  }
+
+  const lantern = s('g', {transform:'translate('+CX+','+CY+')'}, hubG);
+  s('line', {x1:0, y1:-76, x2:0, y2:-44, stroke:'#4a3722', 'stroke-width':1.4}, lantern);
+  s('ellipse', {cx:0, cy:4, rx:40, ry:46, fill:'#ffcf8a', 'fill-opacity':'.28', filter:'url(#soft)'}, lantern);
+  s('ellipse', {cx:0, cy:4, rx:29, ry:34, fill:'url(#lanternBody)'}, lantern);
+  for(let i=0;i<5;i++){
+    const fx = -20 + i*10;
+    s('path', {d:'M'+fx+',-26 Q'+(fx*1.18)+',4 '+fx+',32', stroke:'#c98a3f', 'stroke-opacity':'.28',
+      'stroke-width':'1', fill:'none'}, lantern);
+  }
+  s('rect', {x:-13, y:-34, width:26, height:6, rx:2, fill:'#7a5426'}, lantern);
+  s('rect', {x:-13, y:32, width:26, height:6, rx:2, fill:'#7a5426'}, lantern);
+  s('line', {x1:0, y1:38, x2:0, y2:56, stroke:'#7a5426', 'stroke-width':1.2}, lantern);
+  s('circle', {cx:0, cy:58, r:2.4, fill:'#e0a45a'}, lantern);
+
+  txt(hubG, CX, CY+96, '总　闸', 'hub-label');
+  txt(hubG, CX, CY+116, '十二夜 · 一百零八盏', 'hub-sub');
+
+  /* 岛 */
+  ISLANDS.forEach((isl, i) => {
+    const [x,y] = pos[i];
+    const open = islandOpen(i);
+    const lv = byIsland(isl.id);
+    const lit = litList(isl.id);
+    let nowIdx = -1;
+    for(let q=0;q<ISLANDS.length;q++){ if(islandOpen(q) && litList(ISLANDS[q].id).length < 9){ nowIdx=q; break; } }
+    const isNow = i === nowIdx;
+    const g = s('g', {class:'island' + (open?'':' locked') + (lit.length?' has-lit':'') + (lit.length>=9?' done':'') + (isNow?' now':''),
+      'data-island':isl.id, transform:'translate('+x+','+y+')'}, svg);
+
+    const glow = s('ellipse', {cx:0, cy:0, rx:92, ry:72, fill:'url(#islandGlow)', class:'glow'}, g);
+    const pts = [];
+    const seed = i*1.7;
+    for(let k=0;k<14;k++){
+      const a = k/14*Math.PI*2;
+      const n = .86 + .14*Math.sin(seed + k*1.9);
+      pts.push([Math.cos(a)*58*n, Math.sin(a)*44*n]);
+    }
+    s('path', {d: smooth(pts) + 'Z', class:'blob'}, g);
+
+    /* 9 盏灯：岛内一条小弧 */
+    lv.forEach((l, k) => {
+      const ax = (k-4)*12.5;
+      const ay = -2 + Math.sin((k-4)*0.62)*4.5;
+      const cls = isLit(l.id) ? 'lit' : (open && levelOpen(isl.id,k) ? 'next' : 'locked');
+      if(cls === 'lit') s('circle', {cx:ax, cy:ay, r:7.5, fill:'url(#islandGlow)'}, g);
+      s('circle', {cx:ax, cy:ay, r:2.4, class:'lamp-dot '+cls}, g);
+    });
+
+    const hasPlay = lv.some(l => PLAYABLE[l.id] && !isLegacy(l.id));
+    /* 在建的岛：插一块木牌，别只写「未开启」 */
+    if(open && !hasPlay){
+      const sg = s('g', {class:'sign', transform:'translate(-54,26)'}, g);
+      s('ellipse', {cx:0, cy:46, rx:9, ry:2.6, fill:'#0f1b2b'}, sg);
+      s('line', {x1:0, y1:0, x2:0, y2:46, class:'sign-post'}, sg);
+      s('rect', {x:-24, y:-15, width:48, height:16, rx:2, class:'sign-plank'}, sg);
+      txt(sg, 0, -3, '在 建', 'sign-txt');
+    }
+
+    const ux = (x-CX)/348, uy = (y-CY)/206, ul = Math.hypot(ux,uy)||1;
+    const lx = ux/ul*86, ly = uy/ul*80;
+    txt(g, lx, ly + 4, isl.name, 'label');
+    txt(g, lx, ly + 20, !open ? '未 开 启'
+      : (lit.length >= 9 ? ('九 盏 全 亮' + (bossDone(isl.id) !== null ? ' · 岛 主' : ''))
+        : (hasPlay ? (lit.length ? lit.length + ' / 9 盏' : builtOf(isl.id) + ' 盏可玩') + (isNow? '　今夜' : '') : '九 盏 在 建')), 'sub');
+    s('rect', {x:-96, y:-84, width:192, height:170, class:'hit'}, g);
+    g.addEventListener('click', () => {
+      if(!open){ toast('先把上一座岛的九盏灯点满'); return; }
+      openIsland(isl.id);
+    });
+  });
+
+  document.getElementById('cLit').textContent = totalLit();
+  const bt = builtTotal();
+  document.getElementById('cBuilt').textContent = '已建成 ' + bt + ' / 108 · 其余在建';
+  let idx = ISLANDS.findIndex((x,i)=>islandOpen(i) && builtOf(x.id) > 0 && litList(x.id).length < 9);
+  if(idx < 0) idx = ISLANDS.findIndex((x,i)=>islandOpen(i) && litList(x.id).length < 9);
+  if(idx < 0) idx = 11;
+  document.getElementById('cNight').textContent = '第 ' + (idx+1) + ' 夜 · ' + ISLANDS[idx].name;
+  document.getElementById('mLit').textContent = totalLit();
+  document.getElementById('mName').textContent = MODES[mode].name;
+
+  /* 继续：直接落到下一盏；这一夜做完了就指向下一座还没造的岛 */
+  const nb = nextUp();
+  const btn = document.getElementById('btnCont'), sub = document.getElementById('contSub');
+  const rest = ISLANDS.find((x,i) => islandOpen(i) && byIsland(x.id).every(l => !PLAYABLE[l.id] || isLegacy(l.id)));
+  if(nb){
+    const arr = byIsland(nb.id.slice(0,2));
+    sub.textContent = '第 ' + (arr.indexOf(nb)+1) + ' 盏 · ' + nb.title;
+    btn.dataset.go = 'lamp'; btn.dataset.isl = '';
+  } else if(rest){
+    sub.textContent = '这一夜做完了 · ' + rest.name + ' 还在造';
+    btn.dataset.go = 'island'; btn.dataset.isl = rest.id;
+  } else {
+    sub.textContent = '一百零八盏都亮了';
+    btn.dataset.go = 'none'; btn.dataset.isl = '';
+  }
+  btn.style.display = '';
+}
+
+/* ---------- 手机岛卡 ---------- */
+function renderMobile(){
+  const wrap = document.getElementById('mgrid');
+  wrap.innerHTML = '<div class="mgcap">已建成 ' + builtTotal() + ' / 108 · 其余在建</div>';
+  ISLANDS.forEach((isl, i) => {
+    const open = islandOpen(i);
+    const lv = byIsland(isl.id);
+    const lit = litList(isl.id);
+    const card = document.createElement('div');
+    card.className = 'mcard' + (open?'':' locked');
+    card.innerHTML =
+      '<div class="mi">' + isl.id + '</div>' +
+      '<div><div class="mn">' + isl.name + '</div><div class="mt">' + isl.theme +
+        (open && builtOf(isl.id) === 0 ? ' · 在建' : '') + '</div></div>' +
+      '<div class="mdots">' + lv.map((l,k) => {
+        const cls = isLit(l.id) ? 'lit'
+          : (!PLAYABLE[l.id] ? 'ped' : (open && levelOpen(isl.id,k) ? 'next' : ''));
+        return '<i class="'+cls+'"></i>';
+      }).join('') + '</div>' +
+      (builtOf(isl.id) === 0 ? '<div class="mp ped">在建</div>' : '<div class="mp">' + lit.length + '/9</div>') +
+      '<div class="mgo">›</div>';
+    card.onclick = () => {
+      if(!open){ toast('先把上一座岛的九盏灯点满'); return; }
+      openIsland(isl.id);
+    };
+    wrap.appendChild(card);
+  });
+}
+
+/* ---------- 岛内灯径 ---------- */
+let islandPts = [];
+function openIsland(id){
+  const isl = ISLANDS.find(x=>x.id===id);
+  if(!isl) return;
+  curIsland = id; curPick = null;
+  document.getElementById('world').classList.add('away');
+  document.getElementById('island').classList.add('show');
+  document.getElementById('iK').textContent = '岛 ' + id;
+  document.getElementById('iName').textContent = isl.name;
+  document.getElementById('iTheme').textContent = isl.theme;
+  renderIsland();
+  const mb = document.getElementById('mlamps'); if(mb) mb.scrollTop = 0;
+  syncPreview(isl);
+  const auto = byIsland(id).find(l=>PLAYABLE[l.id]);
+  if(auto) pick(auto.id);
+  history.replaceState(null,'','#' + id);
+}
+
+/* 在建的一夜：不摆九盏死灯，摊一张「这一夜讲什么」 */
+function syncPreview(isl){
+  const card = document.getElementById('prevCard');
+  const on = builtOf(isl.id) === 0;
+  card.classList.toggle('show', on);
+  if(!on){ return; }
+  document.getElementById('iInfo').classList.remove('show');
+  document.getElementById('pvK').textContent = '岛 ' + isl.id + ' · 这 一 夜 在 造';
+  document.getElementById('pvName').textContent = isl.name;
+  document.getElementById('pvTheme').textContent = isl.theme + ' —— ' + (BLURB[isl.id] || '这一夜还在纸上。');
+  const wrap = document.getElementById('pvLines');
+  wrap.innerHTML = ['A','B','C'].map(g => {
+    const arr = byIsland(isl.id).filter(l => l.id.split('-')[1] === g);
+    return '<div class="pl"><b>' + g + ' 线 · ' + arr[0].family + '</b>' +
+      arr.map((l, i) => '<p><i>' + (i+1) + '</i>' + l.title + '　<span style="color:#6d7c99">' + l.law + '</span></p>').join('') +
+      '</div>';
+  }).join('');
+  const oldId = byIsland(isl.id).find(l => isLegacy(l.id));
+  document.getElementById('pvFoot').innerHTML = '九盏灯的石座已经砌好，灯还没装。先回潮池岛把九盏点满。' +
+    (oldId ? '<br><a id="pvOld">先试一盏旧版回放 →</a>' : '');
+  const a = document.getElementById('pvOld');
+  if(a) a.onclick = () => enter(oldId);
+}
+
+function renderMobileLamps(isl, lv){
+  const box = document.getElementById('mlamps');
+  if(!box) return;
+  let h = '';
+  if(builtOf(isl.id) === 0){
+    const o = lv.find(l=>isLegacy(l.id));
+    h += '<div class="mprev"><div class="mk">岛 '+isl.id+' · 这 一 夜 在 造</div>'
+      + '<p class="mt">'+isl.theme+' —— '+(BLURB[isl.id]||'这一夜还在纸上。')+'</p>'
+      + '<p class="mf">九盏灯的石座已经砌好，灯还没装。先回潮池岛把九盏点满。</p>'
+      + (o ? '<p class="mf"><a data-old="1">先试一盏旧版回放 →</a></p>' : '') + '</div>';
+  }
+  if(BOSS[isl.id] && litList(isl.id).length >= 9){
+    const bd = bossDone(isl.id);
+    h += '<button class="mlrow boss" data-boss="1"><b>★</b><span class="t">岛主赛 · 守到天亮</span>'
+      + '<span class="k">' + (bd === null ? '九盏齐了，加赛一场'
+        : (bd <= 0.05 ? '一次没出带 · 满分' : '出带 ' + bd.toFixed(1) + ' 秒')) + '</span><i>加赛</i></button>';
+  }
+  ['A','B','C'].forEach(g=>{
+    const arr = lv.filter(l=>String(l.id).split('-')[1] === g);
+    if(!arr.length) return;
+    h += '<div class="msep">'+g+' 线 · '+arr[0].family+'</div>';
+    arr.forEach((l,i)=>{
+      const hasLamp = !!PLAYABLE[l.id];
+      const st = isLit(l.id) ? ['lit','亮'] :
+        (isLegacy(l.id) ? ['legacy','旧灯'] : (!hasLamp ? ['ped','石座'] : ['open','可玩']));
+      h += '<button class="mlrow '+st[0]+'" data-level="'+l.id+'"><b>'+(i+1)+'</b>'
+        + '<span class="t">'+l.title+'</span><span class="k">'+l.law+'</span><i>'+st[1]+'</i></button>';
+    });
+  });
+  const lg2 = LEGACY[isl.id];
+  if(lg2) h += '<div class="msep">旧版</div><button class="mlrow legacy" data-oldx="1">'
+    + '<b>旧</b><span class="t">' + (isl.id === '02' ? '抛物线投篮' : '旧版回放') + '</span>'
+    + '<span class="k">2026-11-27 版 · 不计入这九盏</span><i>回放</i></button>';
+  box.innerHTML = h;
+  const ox = box.querySelector('[data-oldx]');
+  if(ox) ox.onclick = ()=>{ if(lg2) location.href = lg2; };
+  const oa = box.querySelector('[data-old]');
+  if(oa) oa.onclick = ()=>{ const o = lv.find(l=>isLegacy(l.id)); if(o) enter(o.id); };
+  const ob = box.querySelector('[data-boss]');
+  if(ob) ob.onclick = ()=>{ const u = PLAYABLE[BOSS[isl.id]]; location.href = u || ('play.html?level=' + BOSS[isl.id] + '&m=' + mode); };
+  box.querySelectorAll('.mlrow').forEach(b=>{ b.onclick = ()=>enter(b.dataset.level); });
+}
+
+function closeIsland(){
+  document.getElementById('island').classList.remove('show');
+  document.getElementById('world').classList.remove('away');
+  document.getElementById('iInfo').classList.remove('show');
+  document.getElementById('prevCard').classList.remove('show');
+  curIsland = null;
+  history.replaceState(null,'','#');
+  renderWorld(); renderMobile();
+}
+
+function renderIsland(){
+  const svg = document.getElementById('islandSvg');
+  svg.innerHTML = '';
+  const isl = ISLANDS.find(x=>x.id===curIsland);
+  const lv = byIsland(isl.id);
+  const lit = litList(isl.id);
+  const narrow = innerWidth <= 760;
+  /* 手机是竖幅：换一套画布坐标，否则 1440 宽的图被裁到只剩中间一条 */
+  svg.setAttribute('viewBox', narrow ? '0 0 420 844' : '0 0 1440 900');
+  svg.setAttribute('preserveAspectRatio', narrow ? 'xMidYMid meet' : 'xMidYMid slice');
+
+  const defs = s('defs', null, svg);
+  const g1 = s('radialGradient', {id:'lampHalo'}, defs);
+  s('stop', {offset:'0%','stop-color':'#ffe2b0','stop-opacity':'.95'}, g1);
+  s('stop', {offset:'35%','stop-color':'#ffb85e','stop-opacity':'.35'}, g1);
+  s('stop', {offset:'100%','stop-color':'#ffb85e','stop-opacity':'0'}, g1);
+  const tg = s('linearGradient', {id:'trailGrad', x1:'0', y1:'0', x2: narrow?'0':'1', y2: narrow?'1':'0'}, defs);
+  s('stop', {offset:'0%','stop-color':'#c98a3f'}, tg);
+  s('stop', {offset:'100%','stop-color':'#ffe2b0'}, tg);
+  const soft = s('filter', {id:'soft', x:'-80%', y:'-80%', width:'260%', height:'260%'}, defs);
+  s('feGaussianBlur', {stdDeviation:'6'}, soft);
+
+  /* 海面 */
+  const shore = s('linearGradient',{id:'shore',x1:'0',y1:'0',x2:'0',y2:'1'},defs);
+  s('stop',{offset:'0%','stop-color':'#13304a','stop-opacity':'0'},shore);
+  s('stop',{offset:'34%','stop-color':'#123047','stop-opacity':'.55'},shore);
+  s('stop',{offset:'60%','stop-color':'#0c2033','stop-opacity':'.9'},shore);
+  s('stop',{offset:'100%','stop-color':'#050d16','stop-opacity':'1'},shore);
+  s('rect',{x:'0',y:'700',width:'1440',height:'200',fill:'url(#shore)'},svg);
+  /* 月亮 */
+  const mg = s('radialGradient',{id:'moonG'},defs);
+  s('stop',{offset:'0%','stop-color':'#dfe9f8','stop-opacity':'.42'},mg);
+  s('stop',{offset:'45%','stop-color':'#a8bed6','stop-opacity':'.12'},mg);
+  s('stop',{offset:'100%','stop-color':'#a8bed6','stop-opacity':'0'},mg);
+  s('circle',{cx:narrow?310:1160, cy:132, r:96, fill:'url(#moonG)'},svg);
+  s('circle',{cx:narrow?310:1160, cy:132, r:23, fill:'#e7eefb', 'fill-opacity':'.9'},svg);
+  s('circle',{cx:narrow?302:1152, cy:126, r:20, fill:'#0b1727', 'fill-opacity':'.55'},svg);
+
+
+  islandPts = lv.map((l,k) => narrow
+    ? [195 + Math.sin(k*1.15)*62, 210 + k*60]
+    : [158 + k*98, 508 - k*26 + Math.sin(k*1.28)*48]);
+
+  /* 地皮：上沿贴着灯径起伏，下沿是岸线 */
+  const landG = s('linearGradient',{id:'landG',x1:'0',y1:'0',x2:'0',y2:'1'},defs);
+  s('stop',{offset:'0%','stop-color':'#102539'},landG);
+  s('stop',{offset:'45%','stop-color':'#0a1a2a'},landG);
+  s('stop',{offset:'100%','stop-color':'#050d16'},landG);
+  /* 山脊线：灯径上移，三拍平均压掉锯齿 */
+  const ridge = islandPts.map(([x,y],k)=>{
+    const p = islandPts[Math.max(0,k-1)][1], n = islandPts[Math.min(islandPts.length-1,k+1)][1];
+    return [x, Math.max(168, (p+y+n)/3 - 74)];
+  });
+  let landPts;
+  if(narrow){
+    landPts = [[-30,790],[-30,170],[40,110],[195,64],[350,110],[420,170],[420,790]];
+  }else{
+    const [x0,y0] = islandPts[0], [x1,y1] = islandPts[islandPts.length-1];
+    landPts = [[-30,744],[x0-170,y0+130],[x0-86,y0+26]].concat(ridge)
+      .concat([[x1+96,y1-14],[x1+196,y1+76],[1430,738],[1000,750],[700,756],[400,750]]);
+  }
+  s('path',{d: smooth(landPts)+'Z', fill:'url(#landG)'},svg);
+  /* 岸线上的一线光 */
+  const rimPts = narrow ? [[-30,170],[40,110],[195,64],[350,110],[420,170]]
+    : landPts.slice(1, 3+ridge.length);
+  s('path',{d: smooth(rimPts), fill:'none', stroke:'#2e557b', 'stroke-width':'1.2', 'stroke-opacity':'.45'},svg);
+
+  /* 水面反光 */
+  islandPts.forEach(([x,y],k)=>{
+    if(!isLit(lv[k].id)) return;
+    s('line',{x1:x, y1:752, x2:x, y2:846, stroke:'#ffb85e','stroke-width':'7','stroke-opacity':'.10',
+      'stroke-linecap':'round', filter:'url(#soft)'},svg);
+  });
+
+  /* 岸线高光 + 水下暖光 */
+  const shoreRim = narrow ? landPts.slice(0,7) : landPts.slice(2, 3+ridge.length);
+  s('path',{d: smooth(shoreRim), fill:'none',
+    stroke:'#4a86a8','stroke-width':'1.4','stroke-opacity':'.35'},svg);
+  const uw = s('radialGradient',{id:'underWarm'},defs);
+  s('stop',{offset:'0%','stop-color':'#ffb85e','stop-opacity':'.13'},uw);
+  s('stop',{offset:'100%','stop-color':'#ffb85e','stop-opacity':'0'},uw);
+  s('ellipse',{cx:720, cy:790, rx:520, ry:70, fill:'url(#underWarm)'},svg);
+
+  /* 水面碎光 */
+  for(let k=0;k<7;k++){
+    const yy = 760 + k*13;
+    s('line',{x1:120+k*30, y1:yy, x2:1320-k*26, y2:yy, stroke:'#3f7d9c','stroke-width':'.8',
+      'stroke-opacity':(0.10-k*0.01).toFixed(3)},svg);
+  }
+
+  /* 灯径：暗线 + 亮段（光晕 + 芯） */
+  const d = smooth(islandPts);
+  s('path', {d:d, class:'trail'}, svg);
+  for(let k=0;k<islandPts.length-1;k++){
+    if(isLit(lv[k].id) && isLit(lv[k+1].id)){
+      const [x1,y1] = islandPts[k], [x2,y2] = islandPts[k+1];
+      const seg = 'M'+x1+','+y1+'L'+x2+','+y2;
+      s('path', {d:seg, class:'lead'}, svg);
+      s('path', {d:seg, class:'trail lit'}, svg);
+    }
+  }
+
+  const previewMode = builtOf(isl.id) === 0;
+  lv.forEach((l, k) => {
+    const [x,y] = islandPts[k];
+    const hasLamp = !!PLAYABLE[l.id];          /* 旧版回放也算「有灯」，只是灯罩虚着 */
+    const built = hasLamp && !isLegacy(l.id);
+    const state = isLit(l.id) ? 'lit'
+      : (isLegacy(l.id) ? 'legacy'
+        : (!hasLamp ? 'ped'
+          : (!MODES[mode].gate ? 'open' : (levelOpen(isl.id,k) ? 'next' : 'locked'))));
+    const g = s('g', {class:'lamp ' + state, 'data-level':l.id, transform:'translate('+x+','+y+')',
+      tabindex:'0', role:'button', 'aria-label':(k+1)+'　'+l.title + (hasLamp ? '' : '　灯还没装')}, svg);
+    if(hasLamp){
+      s('circle', {cx:0, cy:0, r:34, class:'halo', fill:'url(#lampHalo)'}, g);
+      s('line', {x1:0, y1:2, x2:0, y2:26, class:'post'}, g);
+      s('circle', {cx:0, cy:0, r:13, class:'ring'}, g);
+      s('circle', {cx:0, cy:0, r:6.4, class:'core'}, g);
+      s('path', {d:'M-4.6,-6.4 Q0,-10.6 4.6,-6.4', fill:'none', stroke:'#7a5426','stroke-width':'.9', class:'capk'}, g);
+    } else {
+      /* 石座：一块石墩砌好了，墩上留一个空的灯口 */
+      s('path', {d:'M-14,27 L-10.5,16 L10.5,16 L14,27 Z', class:'pedbase'}, g);
+      s('line', {x1:-12.6, y1:21.6, x2:12.6, y2:21.6, class:'pedseam'}, g);
+      s('rect', {x:-12, y:11, width:24, height:5, rx:1.1, class:'pedslab'}, g);
+      s('circle', {cx:0, cy:-2, r:7.6, class:'pedsocket'}, g);
+    }
+    s('circle', {cx:0, cy:0, r:hasLamp ? 17 : 20, class:'hit'}, g);
+    const up = narrow ? (k%2===0) : (k%2===0);
+    txt(g, 0, up? -30 : 40, String(k+1), 'num');
+    txt(g, 0, up? -44 : 54, l.title, 'cap');
+    g.addEventListener('mouseenter', ()=>pick(l.id));
+    g.addEventListener('click', ()=>enter(l.id));
+    g.addEventListener('focus', ()=>pick(l.id));
+    g.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); enter(l.id); } });
+  });
+
+  const builtN = builtOf(isl.id);
+  document.getElementById('iBar').style.width = (lit.length/9*100).toFixed(1)+'%';
+  document.getElementById('iProg').textContent = lit.length >= 9
+    ? '九盏全亮'
+    : (lit.length + ' 盏亮 · ' + builtN + ' 盏可玩');
+  document.getElementById('iTheme').textContent = isl.theme
+    + (lit.length >= 9 ? '　·　这一夜亮满了' : (builtN === 0 ? '　·　这一夜的九盏还在造' : ''));
+  /* 岛主赛入口：九盏齐了才出现，守住过就报成绩 */
+  const bb = document.getElementById('iBoss');
+  const bid = BOSS[isl.id];
+  const bdone = bid ? bossDone(isl.id) : null;
+  const bshow = !!bid && lit.length >= 9;
+  bb.classList.toggle('show', bshow);
+  if(bshow){
+    bb.textContent = bdone === null ? '岛主赛 · 守到天亮'
+      : (bdone <= 0.05 ? '岛主赛 · 一次没出带' : '岛主赛 · 出带 ' + bdone.toFixed(1) + ' 秒');
+    bb.onclick = function () { const u = PLAYABLE[bid]; location.href = u || ('play.html?level=' + bid + '&m=' + mode); };
+  }
+  /* 旧版回放：不占灯位，只在岛头挂一条虚线链接 */
+  const lo = document.getElementById('iOld');
+  if(lo){
+    const lg = LEGACY[isl.id];
+    lo.style.display = lg ? 'inline-flex' : 'none';
+    lo.textContent = '旧版回放 · ' + (isl.id === '02' ? '抛物线投篮' : '老版本') + ' →';
+    lo.onclick = lg ? function(){ location.href = lg; } : null;
+  }
+
+  renderMobileLamps(isl, lv);
+
+  /* 从关卡回来：点亮动画 */
+  const raw = location.hash.replace('#','');
+  const hash = raw.split('&')[0];
+  const fromWin = new URLSearchParams((raw.split('&')[1]||'')).get('lit') === '1';
+  if(hash && lv.some(l=>l.id===hash)){
+    pick(hash);
+    if(fromWin){
+      const el = svg.querySelector('[data-level="'+hash+'"]');
+      if(el) el.classList.add('flash');
+      const n = litList(isl.id).length;
+      setTimeout(()=>{
+        toast(n>=9 ? '九盏灯齐了 · 今夜点满，下一座岛亮了' : ('第 ' + n + ' 盏亮了 · 还剩 ' + (9-n) + ' 盏'));
+      }, 260);
+    }
+  } else if(!previewMode){
+    const next = lv.find((l,k)=>!isLit(l.id) && levelOpen(isl.id,k));
+    if(next) pick(next.id);
+  }
+}
+
+function pick(id){
+  const l = LEVELS.find(x=>x.id===id); if(!l) return;
+  if(builtOf(id.slice(0,2)) === 0) return;   /* 在建的一夜不弹关卡卡，别盖住预告 */
+  if(innerWidth <= 760) return;              /* 手机走竖排灯径清单，点行直接进关，不再弹半屏卡 */
+  curPick = id;
+  document.querySelectorAll('.lamp.sel').forEach(e=>e.classList.remove('sel'));
+  const cur = document.querySelector('.lamp[data-level="'+id+'"]');
+  if(cur) cur.classList.add('sel');
+  const arr = byIsland(id.slice(0,2));
+  document.getElementById('fId').textContent = '岛 ' + id.slice(0,2) + '　第 ' + (arr.indexOf(l)+1) + ' 盏　' + l.id;
+  document.getElementById('fName').textContent = l.title;
+  document.getElementById('fLaw').textContent = '知识落点 · ' + l.law + '　｜　调什么 · ' + l.lever;
+  document.getElementById('fVerdict').innerHTML = '“' + l.verdict + '”';
+  const best = save.best[id];
+  document.getElementById('fMeta').textContent =
+    'PAR ' + (l.parT || '—') + 's　·　最好 ' + (best != null ? best : '—') +
+    (MODES[mode].gate ? '' : '　·　自由选关不计榜');
+  const ok = !!PLAYABLE[id];
+  const go = document.getElementById('fGo');
+  go.disabled = !ok;
+  go.textContent = ok ? (isLit(id) ? '再 来 一 次' : '开 始') : '还 没 装 灯';
+  document.getElementById('fState').textContent = isLegacy(id) ? '旧版回放 · 不计入这九盏'
+    : (isLit(id) ? '已点亮' : (ok ? '这一盏还暗着' : '石座已砌 · 灯还没装'));
+  document.getElementById('iInfo').classList.add('show');
+}
+
+function enter(id){
+  const l = LEVELS.find(x=>x.id===id);
+  const isl = ISLANDS.findIndex(x=>id.startsWith(x.id));
+  if(!l) return;
+  if(!PLAYABLE[id]){ toast('石座砌好了，灯还没装 · 这一夜还在造'); return; }
+  if(!levelOpen(ISLANDS[isl].id, byIsland(ISLANDS[isl].id).indexOf(l))){
+    toast('先点亮前面那一盏'); return;
+  }
+  document.body.classList.add('going');
+  const url = PLAYABLE[id] + (PLAYABLE[id].indexOf('?') >= 0 ? '&' : '?') + 'm=' + mode;
+  setTimeout(()=>{ location.href = url; }, 320);
+}
+
+/* ---------- 绑定 ---------- */
+document.getElementById('btnCont').onclick = ()=>{
+  const go = document.getElementById('btnCont').dataset.go;
+  if(go === 'island'){ openIsland(document.getElementById('btnCont').dataset.isl); return; }
+  if(go === 'none'){ toast('一百零八盏都亮了'); return; }
+  const nb = nextUp();
+  if(!nb){ toast('这一夜做完了 · 下一夜还在造'); return; }
+  openIsland(nb.id.slice(0,2));
+  pick(nb.id);
+};
+document.getElementById('btnMode').onclick = toggleMode;
+document.getElementById('btnModeM').onclick = toggleMode;
+document.getElementById('btnBack').onclick = closeIsland;
+document.getElementById('fGo').onclick = ()=>{ if(curPick) enter(curPick); };
+addEventListener('keydown', e=>{
+  if(e.key === 'Escape' && curIsland) closeIsland();
+});
+addEventListener('resize', ()=>{ if(curIsland) renderIsland(); });
+
+/* ---------- 启动 ---------- */
+applyMode();
+renderWorld(); renderMobile();
+
+const gate = document.getElementById('gate');
+document.body.classList.toggle('gating', firstRun);
+if(firstRun){ gate.classList.remove('hide'); }
+else { gate.classList.add('hide'); }
+
+/* ---------- 片头：四秒，纯矢量，零素材（D-46） ----------
+   只在冷启动第一次进入放一遍；点任意处跳过；reduce-motion 直接跳过；
+   深链（#02 这种）不进片头。?intro=0 关掉、?intro=1 强制看。 */
+(function intro(){
+  const el = document.getElementById('intro');
+  if(!el) return;
+  const qy = new URLSearchParams(location.search);
+  const off = qy.get('intro') === '0';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const want = !off && !reduce && (qy.get('intro') === '1' || (firstRun && !location.hash));
+  if(!want){ el.remove(); return; }
+  document.body.classList.add('introing');
+  gate.style.opacity = '0';          /* 片头期间先压住选模式卡片，随片头淡出一起浮上来 */
+  window.__introT0 = performance.now();
+
+  const NSV = 'http://www.w3.org/2000/svg';
+  const mk = (t, a) => { const n = document.createElementNS(NSV, t); for(const k in a) n.setAttribute(k, a[k]); return n; };
+
+  /* 横竖两套画布：竖屏不能用同一张图裁，会把人挤到边上 */
+  const svg = el.querySelector('svg');
+  const PORT = innerWidth / innerHeight < 0.86;
+  const W = PORT ? 560 : 1000, H = PORT ? 1100 : 620, HOR = PORT ? 512 : 296;
+  const K = PORT ? 1.4 : 1;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  const skyR = el.querySelector('#introSky'), seaR = el.querySelector('#introSea'), glow = el.querySelector('#introGlow');
+  skyR.setAttribute('width', W); skyR.setAttribute('height', H);
+  seaR.setAttribute('y', HOR - 4); seaR.setAttribute('width', W); seaR.setAttribute('height', H - HOR + 4);
+  glow.setAttribute('cx', W / 2); glow.setAttribute('cy', HOR);
+  glow.setAttribute('rx', W * 0.52); glow.setAttribute('ry', PORT ? 104 : 78);
+  el.querySelector('#introHorizon').setAttribute('d', 'M0 ' + HOR + ' H' + W);
+
+  let seed = 20261130;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+
+  /* 水面几道极淡的微光 */
+  const water = el.querySelector('#introWater');
+  [[0.05,0.32,0.055],[0.46,0.70,0.062],[0.77,0.97,0.045],[0.17,0.51,0.032],[0.59,0.89,0.026]]
+    .forEach(function(a){
+      water.appendChild(mk('path', { d:'M' + (a[0] * W).toFixed(0) + ' ' + (HOR + 14 + a[0] * 46).toFixed(0) + ' H' + (a[1] * W).toFixed(0), opacity:a[2].toFixed(3) }));
+    });
+
+  /* 星：只在上半屏，越靠上越亮 */
+  const stars = document.getElementById('introStars');
+  for(let i = 0; i < (PORT ? 44 : 64); i++){
+    const x = rnd() * W, y = Math.pow(rnd(), 1.6) * (HOR - 26);
+    stars.appendChild(mk('circle', { cx:x.toFixed(1), cy:y.toFixed(1), r:((rnd()*0.9+0.35)*K).toFixed(2),
+      fill:'#c9d8f0', opacity:(rnd()*0.45+0.12).toFixed(2) }));
+  }
+
+  /* 十二岛：远四/中四/近四（竖屏）或远五/中四/近三（横屏），带内自由摆动 */
+  const field = document.getElementById('introField');
+  const BANDS = PORT
+    ? [ {n:4, y:620, dy:24, x0:56, x1:504, s0:0.16, s1:0.28},
+        {n:4, y:772, dy:30, x0:64, x1:496, s0:0.32, s1:0.46},
+        {n:4, y:932, dy:34, x0:86, x1:474, s0:0.50, s1:0.66} ]
+    : [ {n:5, y:346, dy:22, x0:120, x1:880, s0:0.24, s1:0.36},
+        {n:4, y:424, dy:26, x0:190, x1:820, s0:0.42, s1:0.60},
+        {n:3, y:512, dy:30, x0:280, x1:730, s0:0.66, s1:0.86} ];
+  const isles = [], lamps = [], spills = [];
+  let idx = 0;
+  BANDS.forEach((band, ri) => {
+    for(let i = 0; i < band.n; i++){
+      const ex = 1.02 + rnd() * 0.52;
+      const cx = band.x0 + (band.x1 - band.x0) * (i + 0.5) / band.n + (rnd() - 0.5) * 30;
+      const cy = band.y + (rnd() - 0.5) * band.dy;
+      const r = 17 + (band.s0 + rnd() * (band.s1 - band.s0)) * 40;
+      const g = mk('g', { class:'isle' });
+      const pts = [], verts = [];
+      const vn = 8 + Math.floor(rnd() * 4);
+      for(let v = 0; v < vn; v++){
+        const a = v / vn * Math.PI * 2 + rnd() * 0.16;
+        const rr = r * (0.72 + rnd() * 0.36);
+        const px = cx + Math.cos(a) * rr * ex, py = cy + Math.sin(a) * rr * 0.74;
+        pts.push(px.toFixed(1) + ',' + py.toFixed(1));
+        verts.push({ a, x:px, y:py });
+      }
+      /* 崖脚：本体下面压一层更暗的，岛才不是一块薄片 */
+      g.appendChild(mk('polygon', { points: pts.join(' '), fill:'#050a12', 'fill-opacity':'1',
+        transform:'translate(0,' + (6 + ri * 3).toFixed(1) + ')' }));
+      g.appendChild(mk('polygon', { points: pts.join(' '),
+        fill:'#0f1c2e', 'fill-opacity':(0.5 + ri * 0.16).toFixed(2),
+        stroke:'#1c2c45', 'stroke-width':(0.9 - ri * 0.1).toFixed(2),
+        'stroke-opacity':(0.45 + ri * 0.2).toFixed(2) }));
+      const rim = verts.filter(v => Math.sin(v.a) < -0.15).map(v => v.x.toFixed(1) + ',' + v.y.toFixed(1)).join(' ');
+      if(rim) g.appendChild(mk('polyline', { points:rim, fill:'none', stroke:'#456a9c',
+        'stroke-width':(1.3 - ri * 0.12).toFixed(2), 'stroke-opacity':(0.22 + ri * 0.16).toFixed(2),
+        'stroke-linecap':'round', 'stroke-linejoin':'round' }));
+      field.appendChild(g);
+      isles.push(g);
+
+      /* 九盏灯：沿一条弯弯曲曲的岛路排开，不是一条直线 */
+      const gl = mk('g', {});
+      const dotR = (1.05 + ri * 0.6) * K;
+      const ph = rnd() * 6.28;
+      for(let j = 0; j < 9; j++){
+        const u = j / 8;
+        const lx = cx + (u - 0.5) * r * 1.42 + (rnd() - 0.5) * r * 0.14;
+        const ly = cy + Math.sin(u * 3.0 + ph) * r * 0.22 - r * 0.04 + (rnd() - 0.5) * r * 0.14;
+        const lg = mk('g', { class:'lamp' });
+        lg.appendChild(mk('circle', { cx:lx.toFixed(1), cy:ly.toFixed(1), r:((4.2 + ri * 2.0) * K).toFixed(1), fill:'url(#lampG)' }));
+        lg.appendChild(mk('circle', { cx:lx.toFixed(1), cy:ly.toFixed(1), r:dotR.toFixed(2), fill:'#ffcf8a' }));
+        gl.appendChild(lg);
+        lamps.push({ el:lg, k:idx, j:j, ri:ri });
+      }
+      field.appendChild(gl);
+
+      /* 灯亮之后，岛脚在海面洇出一小片暖色 */
+      const sp = mk('ellipse', { cx:cx.toFixed(1), cy:(cy + r * 0.52).toFixed(1),
+        rx:(r * 1.5).toFixed(1), ry:(r * 0.40).toFixed(1), fill:'url(#spillG)', class:'spill' });
+      field.appendChild(sp);
+      spills[idx] = sp;
+      idx++;
+    }
+  });
+  lamps.sort((a, b) => a.k - b.k || a.j - b.j);
+
+  /* 时间轴 */
+  let done = false, timer = [];
+  const T = (ms, fn) => timer.push(setTimeout(fn, ms));
+  T(30, () => el.classList.add('on'));
+  isles.forEach((g, i) => T(280 + i * 52, () => g.classList.add('on')));
+  lamps.forEach(L => {
+    T(1240 + L.k * 104 + L.j * 50, () => L.el.classList.add('on'));
+    if(L.j === 8) T(1240 + L.k * 104 + 8 * 50 + 120, () => spills[L.k] && spills[L.k].classList.add('on'));
+  });
+  T(2980, () => { el.classList.add('out'); gate.style.opacity = ''; });
+  T(3320, () => { document.body.classList.remove('introing'); });
+  T(4080, () => { el.remove(); });
+
+  function finish(){
+    if(done) return;
+    done = true;
+    timer.forEach(clearTimeout);
+    el.classList.add('out');
+    gate.style.opacity = '';
+    document.body.classList.remove('introing');
+    setTimeout(() => el.remove(), 720);
+  }
+
+  /* QA 用：?intro=1&hold=1 停在片头，用 __introStage(1|2|3) 定格三个节拍 */
+  if(qy.get('hold') === '1'){
+    timer.forEach(clearTimeout); timer = [];
+    el.classList.add('noanim');
+    window.__introStage = n => {
+      el.classList.add('on');
+      if(n >= 2) isles.forEach(g => g.classList.add('on'));
+      if(n >= 3){ lamps.forEach(L => L.el.classList.add('on')); spills.forEach(s => s && s.classList.add('on')); }
+      return n;
+    };
+    window.__introT0 = performance.now();
+  }
+  el.addEventListener('pointerdown', finish);
+  /* 片头这四秒里转屏就不硬撑了，直接跳过，别让图被裁成奇怪的比例 */
+  addEventListener('orientationchange', finish);
+  el.addEventListener('touchstart', finish, { passive:true });
+  addEventListener('keydown', function onc(e){ if(e.key === 'Escape' || e.key === 'Enter' || e.key === ' '){ finish(); removeEventListener('keydown', onc); } });
+})();
+
+gate.querySelectorAll('.gate-card').forEach(b=>{
+  b.onclick = ()=>{
+    setMode(b.dataset.mode, true);
+    gate.classList.add('hide');
+    document.body.classList.remove('gating');
+    renderWorld(); renderMobile();
+    if(curIsland){ renderIsland(); }
+
+  };
+});
+(function boot(){
+  const hash = location.hash.replace('#','');
+  const isl = hash.slice(0,2);
+  if(ISLANDS.some(x=>x.id===isl) && islandOpen(ISLANDS.findIndex(x=>x.id===isl))) openIsland(isl);
+})();
+</script>
 </body>
 </html>
