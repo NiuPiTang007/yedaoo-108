@@ -824,20 +824,23 @@
     });
     return best;
   }
-  function hoistY(cfg) {
-    /* 双筒组（01-B-2）：两只浮筒各 4.0 t 浮力，吊的是两只合起来的力 */
+  function hoistLift(cfg) {
     var f = HOIST.dual ? ((cfg.airA || 0) + (cfg.airB || 0)) * HOIST.fmax
                        : (cfg.air || 0) * HOIST.fmax;
-    var lift = (f - cfg.w) * HOIST.k;
-    return -1.05 + Math.max(0, Math.min(HOIST.travel, lift));
+    return Math.max(0, Math.min(HOIST.travel, (f - cfg.w) * HOIST.k));
   }
+  /* 01-B-3（22）：沉物初始高度按 depth 沉下去，灯位始终在它上方 liftTarget 处。
+   * 判定只看"提起来多少"，不看绝对高度——所以水深不影响该打多少气。 */
+  function hoistBase(cfg) { return cfg.depth !== undefined ? -0.5 - cfg.depth : -1.05; }
+  function hoistTarget() { return HOIST.liftTarget !== undefined ? HOIST.liftTarget : (HOIST.midY + 1.05); }
+  function hoistY(cfg) { return hoistBase(cfg) + hoistLift(cfg); }
   function hoistBuild() {
     if (!HOIST) return;
     var blockG = new THREE.BoxGeometry(0.62, 0.62, 0.62);
     var ballG = new THREE.SphereGeometry(0.26, 14, 10);
     HOIST.items.forEach(function (b) {
       var block = new THREE.Mesh(blockG, new THREE.MeshLambertMaterial({ color: '#5a5148' }));
-      block.position.set(b.x, -1.05, b.z);
+      block.position.set(b.x, hoistBase(b), b.z);
       scene.add(block);
       var ball = new THREE.Mesh(ballG, new THREE.MeshLambertMaterial({ color: '#c8b06a' }));
       ball.position.set(b.x, -0.55, b.z);
@@ -869,7 +872,7 @@
       } else t.air = Math.min(1, t.air + dt / HOIST.fillTime);
     }
     hoistItems.forEach(function (h) {
-      var y = hoistY({ air: h.air, airA: h.airA, airB: h.airB, w: h.cfg.w });
+      var y = hoistY({ air: h.air, airA: h.airA, airB: h.airB, w: h.cfg.w, depth: h.cfg.depth });
       h.block.position.y = y;
       h.ball.position.y = y + 0.52 + (h.air || 0) * 0.18;
       h.line.position.y = y + 0.26 + (h.air || 0) * 0.09;
@@ -879,7 +882,7 @@
         h.ball2.material.color.set(h.airB > 0.02 ? '#cfe8f0' : '#9cc0cc');
         h.ball.material.color.set(h.airA > 0.02 ? '#e0c07a' : '#c8b06a');
       }
-      var ok = Math.abs(y - HOIST.midY) <= HOIST.hitY;
+      var ok = Math.abs(hoistLift({ air: h.air, airA: h.airA, airB: h.airB, w: h.cfg.w }) - hoistTarget()) <= HOIST.hitY;
       if (ok && !h.lit) {
         h.lit = true; hoistLit++; score = hoistLit;
         h.ball.material.color.set('#ffe08a');
@@ -900,8 +903,8 @@
       h.airA = Math.max(0, Math.min(1, air));
       h.airB = Math.max(0, Math.min(1, airB === undefined ? air : airB));
     } else h.air = Math.max(0, Math.min(1, air));
-    var y = hoistY({ air: h.air, airA: h.airA, airB: h.airB, w: h.cfg.w });
-    var ok = Math.abs(y - HOIST.midY) <= HOIST.hitY;
+    var y = hoistY({ air: h.air, airA: h.airA, airB: h.airB, w: h.cfg.w, depth: h.cfg.depth });
+    var ok = Math.abs(hoistLift({ air: h.air, airA: h.airA, airB: h.airB, w: h.cfg.w }) - hoistTarget()) <= HOIST.hitY;
     if (ok && !h.lit) { h.lit = true; hoistLit++; score = hoistLit; }
     return { id: id, air: +(HOIST.dual ? (h.airA + h.airB) : h.air).toFixed(3),
              y: +y.toFixed(2), ok: ok, lit: hoistLit };
@@ -911,7 +914,7 @@
     for (var i = 0; i < HOIST.items.length; i++) {
       var b = HOIST.items[i];
       /* 反解：让 y = midY 的那一档气量 */
-      var air = (HOIST.midY + 1.05) / HOIST.k / HOIST.fmax + b.w / HOIST.fmax;
+      var air = hoistTarget() / HOIST.k / HOIST.fmax + b.w / HOIST.fmax;
       var r = HOIST.dual ? window.__hoistSet(b.id, air / 2, air / 2) : window.__hoistSet(b.id, air);
       if (r && r.ok) n++;
     }
@@ -3496,6 +3499,8 @@
       case 'airA': { var h3 = hoistNear() || hoistHold; return { v: h3 ? ((h3.airA || 0) * 100).toFixed(0) : '--', u: '%' }; }
       case 'airB': { var h4 = hoistNear() || hoistHold; return { v: h4 ? ((h4.airB || 0) * 100).toFixed(0) : '--', u: '%' }; }
       case 'wt': { var h2 = hoistNear(); return { v: h2 ? h2.cfg.w.toFixed(1) : '--', u: 't' }; }
+      /* 01-B-3（22）：深度是干扰项 */
+      case 'dep': { var h5 = hoistNear(); return { v: h5 && h5.cfg.depth !== undefined ? h5.cfg.depth.toFixed(1) : '--', u: 'm' }; }
       /* 01-A-2（19）：手上这只箱子的体积与载重 */
       case 'boxv': { var c1 = cargoNear(); return { v: c1 ? cargoVol(c1).toFixed(2) : '--', u: 'm³' }; }
       case 'load': { var c2 = cargoNear(); return { v: c2 ? c2.cfg.m.toFixed(2) : '--', u: 't' }; }

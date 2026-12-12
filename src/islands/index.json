@@ -730,6 +730,48 @@
       "file": "src/islands/21.js",
       "hideWalk": true,
       "like": "像双吊钩抬沉船：一边松一边紧，船就歪"
+    },
+    {
+      "id": "22",
+      "n": 22,
+      "name": "深水打捞",
+      "line": "浮力只认排开的水有多重，不认水有多深。",
+      "timeout": 120,
+      "rule": "九只沉物埋在不同深度。按住打气把它提起来，灯在它正上方。",
+      "goal": "<b>水深的放得更沉，但要打的气一点没多</b>——只看它自己多重。",
+      "readouts": [
+        {
+          "key": "lamp",
+          "label": "灯",
+          "unit": "",
+          "min": 0,
+          "max": 9
+        },
+        {
+          "key": "air",
+          "label": "气量",
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "wt",
+          "label": "沉物",
+          "unit": "t",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "dep",
+          "label": "深度",
+          "unit": "m",
+          "min": 0,
+          "max": 4
+        }
+      ],
+      "file": "src/islands/22.js",
+      "hideWalk": true,
+      "like": "像从深水里捞铁锚：水多深都得给那么多气"
     }
   ]
 }
