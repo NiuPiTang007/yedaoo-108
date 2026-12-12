@@ -573,6 +573,36 @@
     duck(s, t, 2.5);
   }
 
+  function playCoal(s, t) {
+    /* 煤落进杆（D-157）：一盆碎煤倒进铁桶 —— 先一声闷底（桶壁），再一层沙沙（煤粒）。
+       频段全压在 200 Hz 以下，与点灯 1174 Hz 的铃、闸开的石撞各占一块，
+       闭着眼也分得出"倒进去了""这盏亮了""这一束通了"是三件事。 */
+    var ctx = s.ctx;
+    var o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(172, t);
+    o.frequency.exponentialRampToValueAtTime(58, t + 0.13);
+    var g = gn(ctx, 0.0001);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.46, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+    var lp = bq(ctx, 'lowpass', 420, 0.7);
+    o.connect(g); g.connect(lp); lp.connect(s.sfxOut);
+    o.start(t); o.stop(t + 0.3);
+    noiseTick(s, t + 0.012, 900, 0.6, 0.05, 0.14, 0);   /* 煤粒摩擦的那一下沙 */
+    duck(s, t, 2);
+  }
+
+  function playGate(s, t) {
+    /* 闸开（D-157）：石闸被顶起来。两段 —— 起势的石面摩擦（上行噪声）＋ 落定的一声石撞。
+       比点灯更重、更低：这是这一关唯一一次"整束九根里的三根同时进窗"的确认，
+       耳朵上就该比点亮一盏更沉。 */
+    noiseTick(s, t, 520, 0.5, 0.075, 0.22, -0.35);        /* 石面摩擦上行 */
+    toneSoft(s, t + 0.15, 96, 0.44, 0.32, 'sine', 0);     /* 石撞闷响 */
+    toneSoft(s, t + 0.15, 148, 0.18, 0.24, 'triangle', 0);
+    duck(s, t, 4);
+  }
+
   function playWin(s, t) {
     /* 通关：上行三音 A4 → C5 → D5，克制；不加颤音、不铺满 */
     var seq = [[440.00, 0.00, 0.42, 0.58], [523.25, 0.17, 0.44, 0.66], [587.33, 0.34, 0.62, 0.76]];
@@ -593,6 +623,8 @@
   var PLAY = {
     start: playStart,
     lantern: playLantern,
+    coal: playCoal,
+    gate: playGate,
     hit: playHit,
     win: playWin,
     lose: playLose

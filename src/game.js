@@ -608,8 +608,9 @@
       var all = true;
       heatRodM.forEach(function (h) { if (h.cfg.band === g.cfg.id && !h.ok) all = false; });
       /* 落闸声（D-152）：三根全进窗的那一下要有"石门落进槽"的低频闷响 + 一记亮灯铃，
-       * 不然玩家是靠 HUD 数字知道成了，耳朵上什么都没发生。只在 false→true 沿触发。 */
-      if (all && !g.open) { blip(96, 0.55, 'sine', 0.09, 52); blip(880, 0.12, 'triangle', 0.05, 1320); }
+       * 不然玩家是靠 HUD 数字知道成了，耳朵上什么都没发生。只在 false→true 沿触发。
+       * D-157：再叠一层 __SFX('gate')（石面摩擦上行 + 石撞），blip 留作音频层没加载时的兜底。 */
+      if (all && !g.open) { sfx('gate'); blip(96, 0.55, 'sine', 0.09, 52); blip(880, 0.12, 'triangle', 0.05, 1320); }
       else if (!all && g.open) { blip(150, 0.16, 'sine', 0.05, 110); }
       g.open = all;
       var goal = all ? (HEAT.gateLift || 0.46) : 0;
@@ -714,6 +715,9 @@
       if (!heatBasket) { heatToast('手上没煤，去南边煤斗装'); blip(170, 0.08, 'square', 0.04, 140); post({ type: 'state', phase: phase, score: score }); return; }
       if (h.coal >= 5) { heatToast('这根杆满了（单根上限 5 盆）'); post({ type: 'state', phase: phase, score: score }); return; }
       h.coal += 1; heatBasket -= 1; heatHot = h;
+      /* D-157：煤落进杆要有自己的音色。原来只有一声 300→420 Hz 的方波，和点灯的
+       * 1174 Hz 铃、闸开的低频混在一起，三件事听着都像"哔一下"。 */
+      sfx('coal');
       blip(300 + h.coal * 90, 0.09, 'square', 0.05, 420 + h.coal * 90);
       heatToast('这根 ' + h.coal + ' 盆 · 胀 ' + heatDl(h).toFixed(2) + ' mm');
     } else {
@@ -3751,17 +3755,27 @@
       var hHalf = Math.atan(Math.tan(v0 * Math.PI / 360) * A0);
       var asp = camera.aspect || A0;
       var vWant = 2 * Math.atan(Math.tan(hHalf) / asp) * 180 / Math.PI;
-      /* 封顶 62° 且不前拉后推（backK 恒 1）：竖屏上"把整座岛塞进画面"等于把主体缩成邮票，
-       * 实测 390×844 拉到 28 m 之后整个台面只占屏高三分之一。竖屏要的是主体占满屏宽，
-       * 所以宁可裁掉台面两侧的边，也要让三束杆和煤场占住画面。 */
+      /* 封顶 62°（再大就鱼眼）：竖屏上"把整座岛塞进画面"等于把主体缩成邮票，
+       * 实测 390×844 拉到 28 m 之后整个台面只占屏高三分之一。 */
       var vUse = Math.min(62, vWant);
-      var backK = 1;
-      /* 机位不再按竖屏另调（试过压平 x 偏移 ×0.72：中间那束直接怼满屏，两边全出画）。
-       * 竖屏就吃这一条"fov 封顶 62°、距离不动"：三束并肩在屏宽内，人也在画面里。 */
       var ox = IC.offset[0], oz = IC.offset[2], fz = IC.focus[2];
+      /* 竖屏专用取景（D-157）：9:16 里水平方向只容得下约 8 m，而这一关的玩法区是
+       * "南边煤斗 — 中间九灯 — 北边九根杆"三层、纵向跨 9 m。静态机位无论怎么摆，
+       * 总有一层贴边或出画（16 组机位截图实测：收 fov 就只剩中间一束，抬高俯角就被
+       * 龙门架横梁切掉闸区）。所以竖屏改成镜心沿 z 轻微跟随：
+       *   人到斗边（z≈4）→ 画面下移，斗和灯火占住下半屏；
+       *   走到杆前（z≈0）→ 画面上移，闸和活塞进画面顶部。
+       * 跟随取 0.62 倍、上下限 2.8 m：留出门框感，人走动时镜头不甩。
+       * 距离不前推（backK 恒 1）：实测拉到 0.93 之后两侧两束被裁出画，而"三束并肩"是这一关
+       * 读得懂的前提 —— 广角要留着，主体小一点认，看不到左右两束才真没法玩。
+       * 横屏不动 —— 16:9 一次能看全三层，跟随反而让人失去方位。 */
+      var backK = 1, followZ = 0;
+      if (asp < 1 && typeof hero !== 'undefined') {
+        followZ = clamp(hero.z - fz, -2.8, 2.8) * 0.62;
+      }
       camera.fov = vUse;
       camera.updateProjectionMatrix();
-      focus.set(IC.focus[0], IC.focus[1], fz);
+      focus.set(IC.focus[0], IC.focus[1], fz + followZ);
       camera.position.set(focus.x + ox * backK, focus.y + IC.offset[1] * backK, focus.z + oz * backK);
       camera.lookAt(focus.x, focus.y + 0.4, focus.z);
       // 远海退进雾里，雾色与天空底色同值，看不出海天接缝。
