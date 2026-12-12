@@ -745,7 +745,10 @@
    * 走到机器前，选对挂点，发射。选错档落点至少偏 0.6 m，肉眼一眼看得出近了还是远了。
    * 与 10 关的分工：10 关是"搬 + 配比"，这一关是"调参 + 试错"，手感不重叠。 */
   var TREB = (ISLAND && ISLAND.treb) || null;
-  var TREB_USE_R = 2.1;
+  /* 2.1 时机器正前方一步（2.3 m）就已经"看见了按不动"：屏幕写着对上了，F 没反应。
+   * 2.8 仍不够：出场点离最近那台 3.0 m，读数和带子已经全对上，提示却让"走近这一台"。
+   * 3.2 = 两台机器间距（2.2）之外、单台半身位之内，永远只圈住最近的一台。 */
+  var TREB_USE_R = 3.2;
   var TREB_DECKY = (TREB && TREB.deckY) || 1.6;
   var trebMach = [], trebCur = null, trebFly = null;
   var trebMsg = '', trebMsgT = 0, trebShots = 0;
@@ -842,6 +845,19 @@
   function trebNear() {
     if (!TREB) return null;
     var best = null, bd = TREB_USE_R;
+    trebMach.forEach(function (t) {
+      var d = Math.hypot(t.cfg.x - hero.x, t.cfg.z - hero.z);
+      if (d < bd) { bd = d; best = t; }
+    });
+    return best;
+  }
+  /* D-160：读数与目标带必须"走近就能读"。原来读数和 band 都挂在交互半径 2.1 上，
+   * 人站在机器前 2.3 m 处（一步之外）整列就全是「—」，看着像功能坏了。
+   * 交互仍是 2.1（E/F 只在贴身处生效），感知放到 5.2：站在这一台前面，三个数就已经在屏上。 */
+  var TREB_LOOK_R = 5.2;
+  function trebLook() {
+    if (!TREB) return null;
+    var best = null, bd = TREB_LOOK_R;
     trebMach.forEach(function (t) {
       var d = Math.hypot(t.cfg.x - hero.x, t.cfg.z - hero.z);
       if (d < bd) { bd = d; best = t; }
@@ -2337,7 +2353,10 @@
   var walked = 0;
   var _lastW = null;
   var PARAMS = new URLSearchParams(location.search);
-  var BAN_MS = Math.max(300, parseInt(PARAMS.get('ban'), 10) || 1300);   /* 标题卡时长（出片/QA 按参数拍） */
+  /* 标题卡时长（出片/QA 按参数拍）。D-160：原 1300 ms 时，一段两句的规则还没读到
+   * 「按 E 换挂点」就淡出了 —— 第 11 关实测玩家进场后站着不动，就是在等这句话。
+   * 拉到 4200 ms，够把"做什么 + 按什么"读完一遍。 */
+  var BAN_MS = Math.max(300, parseInt(PARAMS.get('ban'), 10) || 4200);
   var HUD_OFF = PARAMS.get('hud') === 'off';                            /* 出片用：藏掉全部读数块 */
 
   /* 底部提示行：操作方式 + 本关要点（规则句在标题卡上，这里给的是"怎么走"）。
@@ -2350,7 +2369,8 @@
     '03': '近路短两米，坡很陡',
     '04': '低处的灯先点',
     '05': '顶着风走，斜着迈',
-    '10': TOUCH ? '斗边点「装」· 杆边点「倒」' : '斗边按 E 装三盆，杆边按 E 倒一盆'
+    '10': TOUCH ? '斗边点「装」· 杆边点「倒」' : '斗边按 E 装三盆，杆边按 E 倒一盆',
+    '11': TOUCH ? '机器旁点「挂点」换档，再点「发射」' : '走到机器旁，E 换挂点，F 发射'
   };
   /* R 换绳路只在有吊杆的岛出现（07）：别的岛没这个键，写死会让提示条说假话。 */
   var HINT_TAIL = TOUCH
@@ -2371,6 +2391,16 @@
     narrowCtl: true
   };
   var hud = window.YD.createHUD(document.body, HUD_SPEC, {});
+  /* 底部提示条（D-160）：原来进关写一句就再没变过，第 11 关那行只有
+   * 「WASD 走位 · M 静音」—— E 和 F 一个字都没提，玩家不知道自己能干什么。
+   * 现在按"人现在站在哪"改口：机器旁说按什么，不在机器旁说往哪走。 */
+  var HINT_EL = hud.el ? hud.el.querySelector('.hintline') : null;
+  var HINT_CUR = '';
+  function setHint(t) {
+    if (!HINT_EL || !t || t === HINT_CUR) return;
+    HINT_CUR = t;
+    HINT_EL.textContent = t + '　·　' + HINT_TAIL;
+  }
 
   /* 右上角：倒计时 + 心数 + 护罩。共享模块没有计时槽，这三样本文件自己挂。 */
   var trLayer = el('div', 'position:fixed;top:0;right:0;z-index:6;pointer-events:none;'
@@ -2696,8 +2726,19 @@
         return { v: tm ? ['近', '中', '远'][tm.sel] : '—', u: '' };
       }
       case 'range': {
-        var tr = trebCur;
+        var tr = trebLook();
         return { v: tr ? trebShotDist(tr).toFixed(1) : '—', u: 'm' };
+      }
+      /* 配重档 + 靶距（D-160）：射程 = 2.0 + 配重 × 挂点比。
+       * 玩家不需要背公式，只要看见「配重 2 / 靶距 4.0 / 射程 4.0」这三个数并排，
+       * 两个 4.0 对上的那一刻规则就自明了。 */
+      case 'mass': {
+        var tm4 = trebLook();
+        return { v: tm4 ? String(tm4.cfg.m) : '—', u: '档' };
+      }
+      case 'target': {
+        var tt4 = trebLook();
+        return { v: tt4 ? tt4.cfg.dist.toFixed(1) : '—', u: 'm' };
       }
       default: return { v: '—', u: '' };
     }
@@ -2710,7 +2751,7 @@
     var out = [
       { k: '灯', v: score + '/' + LAMP_TOTAL, u: '' }
     ];
-    if (!REF) out.push({ k: '路程', v: walked.toFixed(1), u: 'm' });
+    if (!REF && !(UI && UI.hideWalk)) out.push({ k: '路程', v: walked.toFixed(1), u: 'm' });
     (UI && UI.readouts ? UI.readouts : []).forEach(function (r) {
       if (r.key === 'lamp' || r.key === 'dist') return;
       var val = readoutValue(r.key);
@@ -2739,6 +2780,29 @@
       var p = (WIND && WIND.power) || 0;
       var calm = (WIND && WIND.calmMin != null) ? WIND.calmMin : 0.30;
       return { value: windPower(), lo: p * calm, hi: p, min: 0, max: p || 1, invert: false, cap: cap };
+    }
+    /* 射程带（11）：带子就是"这一台的靶距 ± 命中窗口"，指针是当前挂点算出来的射程。
+     * 指针落进带里 = 这一发能中 —— 这是全关唯一没写出来的规则，靠这根带子直接看出来。 */
+    if (key === 'range') {
+      var tr = trebLook();
+      if (!tr) return { value: TREB ? TREB.base : 2, lo: 2, hi: 2, min: 2, max: 9,
+        invert: false, cap: '走到机器旁' };
+      var ds = trebShotDist(tr);
+      var onT = Math.abs(ds - tr.cfg.dist) <= TREB.hitR + 1e-6;
+      return { value: ds, lo: tr.cfg.dist - TREB.hitR, hi: tr.cfg.dist + TREB.hitR,
+        min: 2, max: 9, invert: false, cap: onT ? ('✓ 靶 ' + tr.cfg.dist.toFixed(1)) : ('靶 ' + tr.cfg.dist.toFixed(1)),
+        hit: onT };
+    }
+    /* 胀量带（10）：窗口就是"能顶开闸"的那一段 2.40–3.45 mm。
+     * 原来 index 写的是 key='coal'，bandState 没有这个分支 —— 右侧一直挂着一条空框。 */
+    if (key === 'dl') {
+      var rod = heatHot || heatNearestRod();
+      var dv = rod ? rod.dl : 0;
+      var dwin = (HEAT && HEAT.win) || [2.40, 3.45];
+      var dlo = dwin[0], dhi = dwin[1];
+      return { value: dv, lo: dlo, hi: dhi, min: 0, max: 4.5, invert: false,
+        cap: '闸 ' + dlo.toFixed(2) + '–' + dhi.toFixed(2),
+        hit: dv >= dlo && dv <= dhi };
     }
     /* 吃水带（06）：lo 是空载，hi 是满载 —— 满格就是"矮台没顶"那一刻，所以是正向涨满 */
     if (key === 'draft') {
@@ -2898,10 +2962,24 @@
     var list = readoutList();
     var sig = list.map(function (r) { return r.k + r.v + r.u; }).join('|');
     if (sig !== _readSig) { _readSig = sig; hud.setReadout(list); }
+    if (TREB) {
+      var tc5 = trebNear();
+      var tlook = tc5 || trebLook();
+      var onTarget = tc5 && Math.abs(trebShotDist(tc5) - tc5.cfg.dist) <= TREB.hitR + 1e-6;
+      setHint(!tc5
+        ? (tlook ? (TOUCH ? '走近这一台再换档' : '走近这一台 · E 换挂点 · F 发射')
+                 : (TOUCH ? '走到一台投石机旁' : '走到投石机旁 · E 换挂点 · F 发射'))
+        : (onTarget
+          ? (TOUCH ? '对上了！点「发射」' : '对上了！按 F 发射')
+          : (TOUCH ? '点「挂点」换档 · 让射程对上靶距' : 'E 换挂点 · 让射程对上靶距')));
+    }
     var b = bandState();
     if (b) {
-      var bs = [b.value, b.lo, b.hi].join('|');
+      var bs = [b.value, b.lo, b.hi, b.hit ? 1 : 0].join('|');
       if (bs !== _bandSig) { _bandSig = bs; hud.setBand(b); }
+    } else if (_bandSig !== 'none') {
+      /* 没有 band 数据的岛不留空框：一条没内容的竖条比没有更让人困惑。 */
+      _bandSig = 'none'; hud.setBand(null);
     }
     /* 轨迹小图：每帧重画（与 108 的 hop 族同一套画法与同一份数据） */
     if (hud.plot) hud.plot(drawRoutePlot);
@@ -2974,7 +3052,10 @@
       return;
     }
     var portrait = window.innerWidth < window.innerHeight;
-    hud.banner(HUD_SPEC.idLine, UI.name, UI.rule, BAN_MS, { top: portrait ? '13%' : '20%' });
+    /* 对标锚（D-160）：先告诉玩家"这关像什么"，再给规则。
+     * 人对"像愤怒的小鸟"的理解速度，比对"射程 = 2.0 + 配重 × 挂点比"快一个量级。 */
+    hud.banner(HUD_SPEC.idLine + (UI.like ? ' · ' + UI.like : ''), UI.name, UI.rule, BAN_MS,
+      { top: portrait ? '13%' : '20%' });
     var banEl = hud.el.querySelector('#ydBanner');
     /* 竖屏：标题卡居中会压到左侧读数列（左列宽约 108px），把文字让到右边去 */
     if (portrait && banEl) banEl.style.left = '30%';

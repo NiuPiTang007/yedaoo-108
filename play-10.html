@@ -4239,9 +4239,9 @@ void main() {
 </script>
 <script>window.GAME = {"schema":1,"template":"voxel","title":"夜岛·一百零八盏灯 · 10","runtime":["three"],"slots_note":"槽位全部走程序化体素（美术层硬规矩：无贴图 / 无 PBR）。custom 一律 false，引擎据此走体素分支而非贴图分支。slots 本身必须保留：src/game.js:2313 用它决定要不要给该槽位渲染模型预览图。","slots":{"hero":{"label":"Hero","size":[256,256],"transparent":true,"custom":false},"enemy":{"label":"Enemy","size":[256,256],"transparent":true,"custom":false},"pickup":{"label":"Pickup","size":[256,256],"transparent":true,"custom":false},"background":{"label":"Ground","size":[512,512],"transparent":false,"custom":false,"tile":true,"texture":true}},"rules":{"duration":60,"hearts":3,"heroSpeed":6.5,"enemySpeed":2.6,"enemySpeedGrowth":0.05,"enemySpawnEvery":5,"maxEnemies":6,"maxPickups":6,"heroSize":1.9,"enemySize":1.7,"pickupSize":1.3,"shield":{"enabled":true,"every":5,"seconds":4},"worldSize":34,"seed":7,"palette":{"skyTop":"#0f1e36","skyBottom":"#22385a","fog":"#2a3358","grass":"#2f434e","dirt":"#8d7256","sand":"#b39770","water":"#1d4f6b","accent":"#ffc463","stoneWet":"#2f434e","stoneDry":"#8d7256","stoneLit":"#b39770"}}};</script>
 <script>window.ISLAND_NO = "10";</script>
-<script>window.ISLAND_COUNT = 2;</script>
-<script>window.ISLAND_UI = {"id":"10","n":10,"name":"热怎么顶起东西","line":"同样一把火，铁胀得少、铝胀得多——材质才是那个决定性的数字。","timeout":48,"rule":"九根杆压在九道石闸下。加煤到杆里，杆受热变长，胀到 <b>2.40–3.45 mm</b> 才能顶开闸；加过头，杆就顶弯了。总共只有 <b>十八盆</b>煤。","goal":"九根杆三档料——铁要 <b>三盆</b>、铜要 <b>两盆</b>、铝要 <b>一盆</b>，<b>十八盆</b>正好顶开九道闸。","readouts":[{"key":"coal","label":"煤","unit":"盆","min":0,"max":18},{"key":"dl","label":"胀","unit":"mm","min":0,"max":8},{"key":"carry","label":"手上","unit":"盆","min":0,"max":3}],"band":{"key":"coal","label":"煤"},"file":"src/islands/10.js"};</script>
-<script>window.ISLAND_RULES = {"10":"九根杆压在九道石闸下。加煤到杆里，杆受热变长，胀到 <b>2.40–3.45 mm</b> 才能顶开闸；加过头，杆就顶弯了。总共只有 <b>十八盆</b>煤。","11":"九台投石机，石头分轻/中/重三档，臂上近/中/远三个挂点。射程 = <b>2.0 + 重量 × 挂点比</b>；打中靶柱就亮一盏灯。"};</script>
+<script>window.ISLAND_COUNT = 11;</script>
+<script>window.ISLAND_UI = {"id":"10","n":10,"name":"热怎么顶起东西","line":"同样一把火，铁胀得少、铝胀得多——材质才是那个决定性的数字。","timeout":48,"rule":"九根杆压在九道石闸下：加煤，杆受热变长，胀到 2.40–3.45 mm 才顶开闸；加过头就顶弯。总共只有十八盆煤。","goal":"九根杆三档料——铁要 <b>三盆</b>、铜要 <b>两盆</b>、铝要 <b>一盆</b>，<b>十八盆</b>正好顶开九道闸。","readouts":[{"key":"coal","label":"煤","unit":"盆","min":0,"max":18},{"key":"dl","label":"胀","unit":"mm","min":0,"max":8},{"key":"carry","label":"手上","unit":"盆","min":0,"max":3}],"band":{"key":"dl","label":"胀量"},"file":"src/islands/10.js"};</script>
+<script>window.ISLAND_RULES = {"10":"九根杆压在九道石闸下：加煤，杆受热变长，胀到 2.40–3.45 mm 才顶开闸；加过头就顶弯。总共只有十八盆煤。","11":"走到投石机旁，按 E 换挂点，让「射程」对上「靶距」，再按 F 发射。","01":"走到灯前点亮它，天黑之前点完九盏。","02":"天光只给十五秒，九盏灯全散在断崖上。","03":"近路短两米，可是要爬三级陡坡。","04":"水位每涨一格，脚程掉到四成二。","05":"风每秒都在推你，想走直线脚下得斜着走。","06":"每装一盏，水线就爬高一格；矮台上的灯，越晚越够不着。","07":"每箱货选一条绳路：绕得越多越省力，也越慢。拉力超过 90 牛就拉不动。","08":"九箱货分三排：270 / 180 / 90 牛。每箱挑 1 / 2 / 3 股绳——股数越多越省力，也越慢。拉力超过 90 牛就拉不动。","09":"两面铜镜各转 15° 一档：镜面转 θ，反射光偏 2θ。把光接力送进西北死角，点亮三盏熄灯。"};</script>
 <script>/* 关卡模板层（D-87）：把 01/02 反复手写的几何原语抽成公用件，03 起的关卡只描述"摆什么"。
  * 只放纯函数与常量，不碰引擎、不读 window.ISLAND。build.mjs 会在岛文件之前内联本文件。
  * 世界坐标：+x 向右，+z 朝镜头，水线 y=0，1 m 一格。
@@ -6696,9 +6696,13 @@ window.YD = window.YD || {};
   .yd-read i{font-style:normal;font-size:12px;color:#93a0b8;margin-left:3px}
   .yd-band{position:absolute;right:22px;top:50%;transform:translateY(-50%);width:58px;height:220px;
     background:rgba(9,14,26,.55);border:1px solid rgba(45,58,84,.75);border-radius:28px;overflow:hidden}
-  .yd-band .zone{position:absolute;left:9px;right:9px;background:rgba(255,184,94,.20);border-top:1px solid rgba(255,184,94,.55);border-bottom:1px solid rgba(255,184,94,.55);border-radius:6px}
-  .yd-band .mark{position:absolute;left:4px;right:4px;height:2px;background:#ffb85e;box-shadow:0 0 10px rgba(255,184,94,.9)}
-  .yd-band .cap{position:absolute;left:0;right:0;bottom:-20px;text-align:center;font-size:12px;color:#93a0b8;letter-spacing:.1em}
+  .yd-band .zone{position:absolute;left:7px;right:7px;background:rgba(255,184,94,.18);
+    border-top:2px solid rgba(255,184,94,.95);border-bottom:2px solid rgba(255,184,94,.95);border-radius:2px}
+  .yd-band.hit .zone{background:rgba(126,224,138,.20);border-top-color:#8ef0a0;border-bottom-color:#8ef0a0}
+  .yd-band.hit .mark{background:#b9ffc6;box-shadow:0 0 14px rgba(140,240,160,1)}
+  .yd-band.hit .cap{color:#a8f0b4}
+  .yd-band .mark{position:absolute;left:2px;right:2px;height:3px;background:#ffd08a;border-radius:2px;box-shadow:0 0 12px rgba(255,184,94,1),0 0 3px #fff}
+  .yd-band .cap{position:absolute;left:-20px;right:-20px;bottom:-19px;text-align:center;font-size:11px;color:#e2c290;letter-spacing:.08em;white-space:nowrap}
   .yd-ctl{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);
     width:min(560px,calc(100vw - 40px));pointer-events:auto;
     background:linear-gradient(180deg,rgba(13,20,36,.92),rgba(8,12,22,.94));border:1px solid rgba(45,58,84,.85);
@@ -6742,10 +6746,12 @@ window.YD = window.YD || {};
   @media (prefers-reduced-motion:reduce){ .yd-hud *{transition:none!important;animation:none!important} }
   @media (max-width:520px){
     .yd-reads{top:118px;gap:6px}
-    /* 竖屏：右上那根竖直刻度会压在石台上，地上已经有带子，直接收掉 */
-    .yd-band{display:none}
+    /* 竖屏：老口径是收掉这根刻度（"地上已经有带子"）——那只对 01 关的路径光带成立。
+     * 第 11 关（D-160）地上没有带子，这根刻度是"射程有没有对上靶距"的唯一可视化，
+     * 竖屏恰恰是主发布形态，不能没有。改成右侧细带 + 半透明底，避开中部石台。 */
     .yd-read{min-width:88px;padding:6px 9px}
-    .yd-band{right:12px;width:46px;height:170px}
+    .yd-band{display:block;right:8px;width:44px;height:152px;top:54%;
+      background:rgba(10,16,26,.42);border-radius:10px}
     .yd-plot{right:12px;top:auto;bottom:calc(100% - 100vw*0.9);width:104px;display:none}
     .yd-ctl{padding:10px 12px 8px}
     .yd-ctl label{width:58px;font-size:10px}
@@ -6779,6 +6785,7 @@ window.YD = window.YD || {};
 
     var goal = el.querySelector('#ydGoal');
     var reads = el.querySelector('#ydReads');
+    var bandEl = el.querySelector('.yd-band');
     var zone = el.querySelector('#ydZone');
     var mark = el.querySelector('#ydMark');
     var cap = el.querySelector('#ydCap');
@@ -6902,7 +6909,9 @@ window.YD = window.YD || {};
     if (level.readouts && level.readouts.length) setReadout(level.readouts);
 
     function setBand(b) {
-      /* b: {value, lo, hi, min, max, invert, cap} */
+      /* b: {value, lo, hi, min, max, invert, cap, hit}；传 null = 这个岛没有目标带，整条收起 */
+      if (!b) { bandEl.style.display = 'none'; return; }
+      bandEl.style.display = '';
       var span = b.max - b.min;
       var pct = function (v) {
         var p = (v - b.min) / span;
@@ -6914,6 +6923,10 @@ window.YD = window.YD || {};
       zone.style.height = ((z - a) * 100) + '%';
       mark.style.top = (pct(b.value) * 100) + '%';
       if (b.cap) cap.textContent = b.cap;
+      /* D-160：hit = 指针落进窗口。整条带子转绿 —— 这是"这一发能中"的唯一正反馈，
+       * 玩家不用读数字，看见绿了就知道该按 F 了。 */
+      if (b.hit === undefined) bandEl.classList.remove('hit');
+      else bandEl.classList.toggle('hit', !!b.hit);
     }
 
     function setControl(key, v) {
@@ -7858,7 +7871,10 @@ window.YD = window.YD || {};
    * 走到机器前，选对挂点，发射。选错档落点至少偏 0.6 m，肉眼一眼看得出近了还是远了。
    * 与 10 关的分工：10 关是"搬 + 配比"，这一关是"调参 + 试错"，手感不重叠。 */
   var TREB = (ISLAND && ISLAND.treb) || null;
-  var TREB_USE_R = 2.1;
+  /* 2.1 时机器正前方一步（2.3 m）就已经"看见了按不动"：屏幕写着对上了，F 没反应。
+   * 2.8 仍不够：出场点离最近那台 3.0 m，读数和带子已经全对上，提示却让"走近这一台"。
+   * 3.2 = 两台机器间距（2.2）之外、单台半身位之内，永远只圈住最近的一台。 */
+  var TREB_USE_R = 3.2;
   var TREB_DECKY = (TREB && TREB.deckY) || 1.6;
   var trebMach = [], trebCur = null, trebFly = null;
   var trebMsg = '', trebMsgT = 0, trebShots = 0;
@@ -7955,6 +7971,19 @@ window.YD = window.YD || {};
   function trebNear() {
     if (!TREB) return null;
     var best = null, bd = TREB_USE_R;
+    trebMach.forEach(function (t) {
+      var d = Math.hypot(t.cfg.x - hero.x, t.cfg.z - hero.z);
+      if (d < bd) { bd = d; best = t; }
+    });
+    return best;
+  }
+  /* D-160：读数与目标带必须"走近就能读"。原来读数和 band 都挂在交互半径 2.1 上，
+   * 人站在机器前 2.3 m 处（一步之外）整列就全是「—」，看着像功能坏了。
+   * 交互仍是 2.1（E/F 只在贴身处生效），感知放到 5.2：站在这一台前面，三个数就已经在屏上。 */
+  var TREB_LOOK_R = 5.2;
+  function trebLook() {
+    if (!TREB) return null;
+    var best = null, bd = TREB_LOOK_R;
     trebMach.forEach(function (t) {
       var d = Math.hypot(t.cfg.x - hero.x, t.cfg.z - hero.z);
       if (d < bd) { bd = d; best = t; }
@@ -9450,7 +9479,10 @@ window.YD = window.YD || {};
   var walked = 0;
   var _lastW = null;
   var PARAMS = new URLSearchParams(location.search);
-  var BAN_MS = Math.max(300, parseInt(PARAMS.get('ban'), 10) || 1300);   /* 标题卡时长（出片/QA 按参数拍） */
+  /* 标题卡时长（出片/QA 按参数拍）。D-160：原 1300 ms 时，一段两句的规则还没读到
+   * 「按 E 换挂点」就淡出了 —— 第 11 关实测玩家进场后站着不动，就是在等这句话。
+   * 拉到 4200 ms，够把"做什么 + 按什么"读完一遍。 */
+  var BAN_MS = Math.max(300, parseInt(PARAMS.get('ban'), 10) || 4200);
   var HUD_OFF = PARAMS.get('hud') === 'off';                            /* 出片用：藏掉全部读数块 */
 
   /* 底部提示行：操作方式 + 本关要点（规则句在标题卡上，这里给的是"怎么走"）。
@@ -9463,7 +9495,8 @@ window.YD = window.YD || {};
     '03': '近路短两米，坡很陡',
     '04': '低处的灯先点',
     '05': '顶着风走，斜着迈',
-    '10': TOUCH ? '斗边点「装」· 杆边点「倒」' : '斗边按 E 装三盆，杆边按 E 倒一盆'
+    '10': TOUCH ? '斗边点「装」· 杆边点「倒」' : '斗边按 E 装三盆，杆边按 E 倒一盆',
+    '11': TOUCH ? '机器旁点「挂点」换档，再点「发射」' : '走到机器旁，E 换挂点，F 发射'
   };
   /* R 换绳路只在有吊杆的岛出现（07）：别的岛没这个键，写死会让提示条说假话。 */
   var HINT_TAIL = TOUCH
@@ -9484,6 +9517,16 @@ window.YD = window.YD || {};
     narrowCtl: true
   };
   var hud = window.YD.createHUD(document.body, HUD_SPEC, {});
+  /* 底部提示条（D-160）：原来进关写一句就再没变过，第 11 关那行只有
+   * 「WASD 走位 · M 静音」—— E 和 F 一个字都没提，玩家不知道自己能干什么。
+   * 现在按"人现在站在哪"改口：机器旁说按什么，不在机器旁说往哪走。 */
+  var HINT_EL = hud.el ? hud.el.querySelector('.hintline') : null;
+  var HINT_CUR = '';
+  function setHint(t) {
+    if (!HINT_EL || !t || t === HINT_CUR) return;
+    HINT_CUR = t;
+    HINT_EL.textContent = t + '　·　' + HINT_TAIL;
+  }
 
   /* 右上角：倒计时 + 心数 + 护罩。共享模块没有计时槽，这三样本文件自己挂。 */
   var trLayer = el('div', 'position:fixed;top:0;right:0;z-index:6;pointer-events:none;'
@@ -9809,8 +9852,19 @@ window.YD = window.YD || {};
         return { v: tm ? ['近', '中', '远'][tm.sel] : '—', u: '' };
       }
       case 'range': {
-        var tr = trebCur;
+        var tr = trebLook();
         return { v: tr ? trebShotDist(tr).toFixed(1) : '—', u: 'm' };
+      }
+      /* 配重档 + 靶距（D-160）：射程 = 2.0 + 配重 × 挂点比。
+       * 玩家不需要背公式，只要看见「配重 2 / 靶距 4.0 / 射程 4.0」这三个数并排，
+       * 两个 4.0 对上的那一刻规则就自明了。 */
+      case 'mass': {
+        var tm4 = trebLook();
+        return { v: tm4 ? String(tm4.cfg.m) : '—', u: '档' };
+      }
+      case 'target': {
+        var tt4 = trebLook();
+        return { v: tt4 ? tt4.cfg.dist.toFixed(1) : '—', u: 'm' };
       }
       default: return { v: '—', u: '' };
     }
@@ -9823,7 +9877,7 @@ window.YD = window.YD || {};
     var out = [
       { k: '灯', v: score + '/' + LAMP_TOTAL, u: '' }
     ];
-    if (!REF) out.push({ k: '路程', v: walked.toFixed(1), u: 'm' });
+    if (!REF && !(UI && UI.hideWalk)) out.push({ k: '路程', v: walked.toFixed(1), u: 'm' });
     (UI && UI.readouts ? UI.readouts : []).forEach(function (r) {
       if (r.key === 'lamp' || r.key === 'dist') return;
       var val = readoutValue(r.key);
@@ -9852,6 +9906,29 @@ window.YD = window.YD || {};
       var p = (WIND && WIND.power) || 0;
       var calm = (WIND && WIND.calmMin != null) ? WIND.calmMin : 0.30;
       return { value: windPower(), lo: p * calm, hi: p, min: 0, max: p || 1, invert: false, cap: cap };
+    }
+    /* 射程带（11）：带子就是"这一台的靶距 ± 命中窗口"，指针是当前挂点算出来的射程。
+     * 指针落进带里 = 这一发能中 —— 这是全关唯一没写出来的规则，靠这根带子直接看出来。 */
+    if (key === 'range') {
+      var tr = trebLook();
+      if (!tr) return { value: TREB ? TREB.base : 2, lo: 2, hi: 2, min: 2, max: 9,
+        invert: false, cap: '走到机器旁' };
+      var ds = trebShotDist(tr);
+      var onT = Math.abs(ds - tr.cfg.dist) <= TREB.hitR + 1e-6;
+      return { value: ds, lo: tr.cfg.dist - TREB.hitR, hi: tr.cfg.dist + TREB.hitR,
+        min: 2, max: 9, invert: false, cap: onT ? ('✓ 靶 ' + tr.cfg.dist.toFixed(1)) : ('靶 ' + tr.cfg.dist.toFixed(1)),
+        hit: onT };
+    }
+    /* 胀量带（10）：窗口就是"能顶开闸"的那一段 2.40–3.45 mm。
+     * 原来 index 写的是 key='coal'，bandState 没有这个分支 —— 右侧一直挂着一条空框。 */
+    if (key === 'dl') {
+      var rod = heatHot || heatNearestRod();
+      var dv = rod ? rod.dl : 0;
+      var dwin = (HEAT && HEAT.win) || [2.40, 3.45];
+      var dlo = dwin[0], dhi = dwin[1];
+      return { value: dv, lo: dlo, hi: dhi, min: 0, max: 4.5, invert: false,
+        cap: '闸 ' + dlo.toFixed(2) + '–' + dhi.toFixed(2),
+        hit: dv >= dlo && dv <= dhi };
     }
     /* 吃水带（06）：lo 是空载，hi 是满载 —— 满格就是"矮台没顶"那一刻，所以是正向涨满 */
     if (key === 'draft') {
@@ -10011,10 +10088,24 @@ window.YD = window.YD || {};
     var list = readoutList();
     var sig = list.map(function (r) { return r.k + r.v + r.u; }).join('|');
     if (sig !== _readSig) { _readSig = sig; hud.setReadout(list); }
+    if (TREB) {
+      var tc5 = trebNear();
+      var tlook = tc5 || trebLook();
+      var onTarget = tc5 && Math.abs(trebShotDist(tc5) - tc5.cfg.dist) <= TREB.hitR + 1e-6;
+      setHint(!tc5
+        ? (tlook ? (TOUCH ? '走近这一台再换档' : '走近这一台 · E 换挂点 · F 发射')
+                 : (TOUCH ? '走到一台投石机旁' : '走到投石机旁 · E 换挂点 · F 发射'))
+        : (onTarget
+          ? (TOUCH ? '对上了！点「发射」' : '对上了！按 F 发射')
+          : (TOUCH ? '点「挂点」换档 · 让射程对上靶距' : 'E 换挂点 · 让射程对上靶距')));
+    }
     var b = bandState();
     if (b) {
-      var bs = [b.value, b.lo, b.hi].join('|');
+      var bs = [b.value, b.lo, b.hi, b.hit ? 1 : 0].join('|');
       if (bs !== _bandSig) { _bandSig = bs; hud.setBand(b); }
+    } else if (_bandSig !== 'none') {
+      /* 没有 band 数据的岛不留空框：一条没内容的竖条比没有更让人困惑。 */
+      _bandSig = 'none'; hud.setBand(null);
     }
     /* 轨迹小图：每帧重画（与 108 的 hop 族同一套画法与同一份数据） */
     if (hud.plot) hud.plot(drawRoutePlot);
@@ -10087,7 +10178,10 @@ window.YD = window.YD || {};
       return;
     }
     var portrait = window.innerWidth < window.innerHeight;
-    hud.banner(HUD_SPEC.idLine, UI.name, UI.rule, BAN_MS, { top: portrait ? '13%' : '20%' });
+    /* 对标锚（D-160）：先告诉玩家"这关像什么"，再给规则。
+     * 人对"像愤怒的小鸟"的理解速度，比对"射程 = 2.0 + 配重 × 挂点比"快一个量级。 */
+    hud.banner(HUD_SPEC.idLine + (UI.like ? ' · ' + UI.like : ''), UI.name, UI.rule, BAN_MS,
+      { top: portrait ? '13%' : '20%' });
     var banEl = hud.el.querySelector('#ydBanner');
     /* 竖屏：标题卡居中会压到左侧读数列（左列宽约 108px），把文字让到右边去 */
     if (portrait && banEl) banEl.style.left = '30%';

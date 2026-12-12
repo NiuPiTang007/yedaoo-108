@@ -36,9 +36,13 @@ window.YD = window.YD || {};
   .yd-read i{font-style:normal;font-size:12px;color:#93a0b8;margin-left:3px}
   .yd-band{position:absolute;right:22px;top:50%;transform:translateY(-50%);width:58px;height:220px;
     background:rgba(9,14,26,.55);border:1px solid rgba(45,58,84,.75);border-radius:28px;overflow:hidden}
-  .yd-band .zone{position:absolute;left:9px;right:9px;background:rgba(255,184,94,.20);border-top:1px solid rgba(255,184,94,.55);border-bottom:1px solid rgba(255,184,94,.55);border-radius:6px}
-  .yd-band .mark{position:absolute;left:4px;right:4px;height:2px;background:#ffb85e;box-shadow:0 0 10px rgba(255,184,94,.9)}
-  .yd-band .cap{position:absolute;left:0;right:0;bottom:-20px;text-align:center;font-size:12px;color:#93a0b8;letter-spacing:.1em}
+  .yd-band .zone{position:absolute;left:7px;right:7px;background:rgba(255,184,94,.18);
+    border-top:2px solid rgba(255,184,94,.95);border-bottom:2px solid rgba(255,184,94,.95);border-radius:2px}
+  .yd-band.hit .zone{background:rgba(126,224,138,.20);border-top-color:#8ef0a0;border-bottom-color:#8ef0a0}
+  .yd-band.hit .mark{background:#b9ffc6;box-shadow:0 0 14px rgba(140,240,160,1)}
+  .yd-band.hit .cap{color:#a8f0b4}
+  .yd-band .mark{position:absolute;left:2px;right:2px;height:3px;background:#ffd08a;border-radius:2px;box-shadow:0 0 12px rgba(255,184,94,1),0 0 3px #fff}
+  .yd-band .cap{position:absolute;left:-20px;right:-20px;bottom:-19px;text-align:center;font-size:11px;color:#e2c290;letter-spacing:.08em;white-space:nowrap}
   .yd-ctl{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);
     width:min(560px,calc(100vw - 40px));pointer-events:auto;
     background:linear-gradient(180deg,rgba(13,20,36,.92),rgba(8,12,22,.94));border:1px solid rgba(45,58,84,.85);
@@ -82,10 +86,12 @@ window.YD = window.YD || {};
   @media (prefers-reduced-motion:reduce){ .yd-hud *{transition:none!important;animation:none!important} }
   @media (max-width:520px){
     .yd-reads{top:118px;gap:6px}
-    /* 竖屏：右上那根竖直刻度会压在石台上，地上已经有带子，直接收掉 */
-    .yd-band{display:none}
+    /* 竖屏：老口径是收掉这根刻度（"地上已经有带子"）——那只对 01 关的路径光带成立。
+     * 第 11 关（D-160）地上没有带子，这根刻度是"射程有没有对上靶距"的唯一可视化，
+     * 竖屏恰恰是主发布形态，不能没有。改成右侧细带 + 半透明底，避开中部石台。 */
     .yd-read{min-width:88px;padding:6px 9px}
-    .yd-band{right:12px;width:46px;height:170px}
+    .yd-band{display:block;right:8px;width:44px;height:152px;top:54%;
+      background:rgba(10,16,26,.42);border-radius:10px}
     .yd-plot{right:12px;top:auto;bottom:calc(100% - 100vw*0.9);width:104px;display:none}
     .yd-ctl{padding:10px 12px 8px}
     .yd-ctl label{width:58px;font-size:10px}
@@ -119,6 +125,7 @@ window.YD = window.YD || {};
 
     var goal = el.querySelector('#ydGoal');
     var reads = el.querySelector('#ydReads');
+    var bandEl = el.querySelector('.yd-band');
     var zone = el.querySelector('#ydZone');
     var mark = el.querySelector('#ydMark');
     var cap = el.querySelector('#ydCap');
@@ -242,7 +249,9 @@ window.YD = window.YD || {};
     if (level.readouts && level.readouts.length) setReadout(level.readouts);
 
     function setBand(b) {
-      /* b: {value, lo, hi, min, max, invert, cap} */
+      /* b: {value, lo, hi, min, max, invert, cap, hit}；传 null = 这个岛没有目标带，整条收起 */
+      if (!b) { bandEl.style.display = 'none'; return; }
+      bandEl.style.display = '';
       var span = b.max - b.min;
       var pct = function (v) {
         var p = (v - b.min) / span;
@@ -254,6 +263,10 @@ window.YD = window.YD || {};
       zone.style.height = ((z - a) * 100) + '%';
       mark.style.top = (pct(b.value) * 100) + '%';
       if (b.cap) cap.textContent = b.cap;
+      /* D-160：hit = 指针落进窗口。整条带子转绿 —— 这是"这一发能中"的唯一正反馈，
+       * 玩家不用读数字，看见绿了就知道该按 F 了。 */
+      if (b.hit === undefined) bandEl.classList.remove('hit');
+      else bandEl.classList.toggle('hit', !!b.hit);
     }
 
     function setControl(key, v) {
